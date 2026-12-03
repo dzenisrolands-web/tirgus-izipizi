@@ -11,26 +11,35 @@
  *   - email-templates/auth/*.html  (uploaded to Supabase Auth dashboard)
  *   - lib/legal/self-billing-agreement-v*.lv.md
  *
- * The platform operator is SIA "IziPizi" (Komercreģistrs 10.11.2020). It took
- * over from SIA "Svaigi" on 2026-09-01; invoices issued before that date keep
- * the `SV-` prefix and the previous operator's details — see
- * scripts/migrations/0023_operator_migration_izipizi.sql.
+ * LEGAL operator: SIA "Svaigi" — it owns the Paysera account that receives
+ * buyer payments, so it issues self-billing invoices and appears in every
+ * legal text (footer rekvizīti, terms, privacy, invoices, JSON-LD).
+ * BRAND / communication: "tirgus.izipizi.lv" (see `brandName`) — use it in
+ * UI copy, emails and marketing; use the legal name only where the law needs it.
+ *
+ * History: 2026-09-01 the operator was switched to SIA "IziPizi" (migration
+ * 0023, prefix TIR-, agreement v2.0); reverted to SIA "Svaigi" on 2026-11-28
+ * (migration 0030, prefix SV-, agreement v3.0). Invoices already issued keep
+ * their original issuer and number.
  *
  * Source of truth: Lursoft company register + VID PVN register.
  */
 
 export const operatorInfo = {
-  legalName: 'Sabiedrība ar ierobežotu atbildību "IziPizi"',
-  shortName: 'SIA IziPizi',
-  registrationNumber: '40203272626',
-  vatNumber: 'LV40203272626',
+  /** Public brand used in all communication. */
+  brandName: 'tirgus.izipizi.lv',
+
+  legalName: 'Sabiedrība ar ierobežotu atbildību "Svaigi"',
+  shortName: 'SIA Svaigi',
+  registrationNumber: '40103915568',
+  vatNumber: 'LV40103915568',
   isVatRegistered: true,
   vatRate: 21,
 
   legalAddress: {
-    street: '"Miltu cehs"',
-    city: 'Ogresgala pag., Ogres nov.',
-    postalCode: 'LV-5041',
+    street: 'Margrietas iela 7',
+    city: 'Rīga',
+    postalCode: 'LV-1046',
     country: 'Latvija',
   },
 
@@ -39,12 +48,12 @@ export const operatorInfo = {
     emailGeneral: 'tirgus@izipizi.lv',
     emailComplaints: 'birojs@izipizi.lv',
     website: 'https://tirgus.izipizi.lv',
-    publicWebsite: 'https://izipizi.lv',
+    publicWebsite: 'https://tirgus.izipizi.lv',
   },
 
   bank: {
     name: 'AS Citadele banka',
-    iban: 'LV72PARX0023541960001',
+    iban: 'LV08PARX0017085950001',
     bic: 'PARXLV22',
   },
 
@@ -53,11 +62,11 @@ export const operatorInfo = {
      * Prefix for self-billing invoice numbers: `${prefix}YYYY-NNNN`.
      *
      * Must stay in sync with the `next_invoice_number()` Postgres function —
-     * see scripts/migrations/0023_operator_migration_izipizi.sql. Invoices
-     * already issued under the previous operator keep their `SV-` prefix and
-     * must never be renumbered.
+     * see scripts/migrations/0030_operator_back_to_svaigi.sql. Invoices
+     * already issued (SV- by SIA Svaigi, TIR- by SIA IziPizi) keep their
+     * numbers and must never be renumbered.
      */
-    numberPrefix: 'TIR-',
+    numberPrefix: 'SV-',
   },
 
   paysera: {
@@ -66,7 +75,7 @@ export const operatorInfo = {
      * document head. The server-side checkout reads PAYSERA_PROJECT_ID from the
      * environment instead, so the two must point at the same project.
      */
-    projectId: '210216',
+    projectId: '7220050',
   },
 } as const;
 
@@ -103,16 +112,16 @@ export function footerRekviziti(): string {
 
 /**
  * Compact one-liner for transactional email footers.
- * e.g. `SIA IziPizi · Reģ. nr. 40203272626 · tirgus.izipizi.lv`
+ * e.g. `tirgus.izipizi.lv · SIA Svaigi · Reģ. nr. 40103915568`
  */
 export function emailFooterLine(): string {
   const o = operatorInfo;
-  return `${o.shortName} · Reģ. nr. ${o.registrationNumber} · tirgus.izipizi.lv`;
+  return `${o.brandName} · ${o.shortName} · Reģ. nr. ${o.registrationNumber}`;
 }
 
 /**
  * Compact one-liner for the site footer — legal identifiers, no contacts.
- * e.g. `SIA IziPizi · Reģ. Nr. 40203272626 · PVN reģ. Nr. LV40203272626 · "Miltu cehs", Ogresgala pag., Ogres nov., LV-5041`
+ * e.g. `SIA Svaigi · Reģ. Nr. 40103915568 · PVN reģ. Nr. LV40103915568 · Margrietas iela 7, Rīga, LV-1046`
  */
 export function siteFooterLine(): string {
   const o = operatorInfo;

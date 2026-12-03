@@ -1,6 +1,6 @@
 import { createServerClient } from "@/lib/supabase";
 import { formatPrice } from "@/lib/utils";
-import { COMMISSION_RATE, COMMISSION_FRACTION, COURIER_FEE } from "@/lib/commission";
+import { COMMISSION_RATE, COURIER_FEE, lineCommission } from "@/lib/commission";
 import { OrdersTimeline } from "./orders-timeline";
 import Link from "next/link";
 
@@ -12,7 +12,7 @@ type OrderRow = {
   status: string;
   payment_status: string | null;
   total_cents: number;
-  items: Array<{ id?: string; title?: string; quantity?: number; price?: number }> | null;
+  items: Array<{ id?: string; title?: string; quantity?: number; price?: number; seller_id?: string | null; vat_rate?: number | null; commission_cents?: number | null; commission_net_cents?: number | null; commission_vat_cents?: number | null; net_cents?: number | null; line_gross_cents?: number | null }> | null;
   delivery_type: string | null;
   delivery_info: Record<string, unknown> | null;
   paid_at: string | null;
@@ -27,7 +27,20 @@ type ListingRow = {
   freshness_date: string | null;
 };
 
-  type SellerRow = { id: string; name: string; farm_name: string | null; delivery_mode: string | null };
+type SellerRow = { id: string; name: string; farm_name: string | null; delivery_mode: string | null };
+
+type InvoiceRow = {
+  seller_id: string | null;
+  seller_legal_name: string | null;
+  period_start: string;
+  total_gross_cents: number;
+  total_commission_cents: number;
+  commission_vat_cents: number | null;
+  total_net_cents: number;
+  status: string;
+};
+
+const INVOICE_UNPAID = new Set(["draft", "sent", "disputed"]);
 
 function startOfDayISO(daysAgo = 0): string {
   const d = new Date();
@@ -58,6 +71,7 @@ export default async function StatistikaPage() {
     promoCodesRes,
     promoRedemptionsRes,
     emailSubsRes,
+    invoicesRes,
   ] = await Promise.all([
     // Paid orders in the last ~50 days (covers month timeline + revenue stats)
     supabase
@@ -100,6 +114,8 @@ export default async function StatistikaPage() {
     supabase.from("promo_redemptions").select("id, code, discount_cents, created_at").order("created_at", { ascending: false }),
     // Email subscribers
     supabase.from("email_subscribers").select("id, email, source, mailerlite_synced, subscribed_at").order("subscribed_at", { ascending: false }),
+    // Self-billing invoices (all time) — payout tracking
+    supabase.from("invoices").select("seller_id, seller_legal_name, period_start, total_gross_cents, total_commission_cents, commission_vat_cents, total_net_cents, status"),
   ]);
 
   const paidOrders = (paidOrdersRes.data ?? []) as OrderRow[];
@@ -124,8 +140,53 @@ export default async function StatistikaPage() {
   const gmvMonth = ordersMonth.reduce((s, o) => s + (o.total_cents ?? 0), 0);
   const aovMonth = ordersMonth.length ? gmvMonth / ordersMonth.length : 0;
 
-  // D6 — commission earned in last 30 days (fixed platform rate)
-  const commissionMonth = Math.round(gmvMonth * COMMISSION_FRACTION);
+  // D6 — commission earned in last 30 days, from per-line checkout snapshots
+  // (legacy rows without a snapshot use the same shared formula).
+  let commissionMonth = 0;    // total deducted from sellers (net + service VAT)
+  let commissionNetMonth = 0; // operator's net revenue
+  for (const o of ordersMonth) {
+    for (const it of o.items ?? []) {
+      if (it.price == null) continue;
+      const snap = lineCommission({ ...it, price: it.price, quantity: it.quantity ?? 1 });
+      commissionMonth += snap.commission_cents;
+      commissionNetMonth += snap.commission_net_cents;
+    }
+  }
+
+  // I — invoices / payouts
+  const invoices = ((invoicesRes.data ?? []) as InvoiceRow[]).filter((i) => i.status !== "cancelled");
+  const invCommission = (i: InvoiceRow) => i.total_commission_cents + (i.commission_vat_cents ?? 0);
+  const invTotals = invoices.reduce(
+    (t, i) => {
+      t.gross += i.total_gross_cents;
+      t.commission += invCommission(i);
+      if (i.status === "paid") { t.paid += i.total_net_cents; t.paidCount++; }
+      else if (INVOICE_UNPAID.has(i.status)) { t.unpaid += i.total_net_cents; t.unpaidCount++; }
+      return t;
+    },
+    { gross: 0, commission: 0, paid: 0, unpaid: 0, paidCount: 0, unpaidCount: 0 },
+  );
+  type Agg = { key: string; label: string; gross: number; commission: number; paid: number; unpaid: number; count: number };
+  const addInv = (m: Map<string, Agg>, key: string, label: string, i: InvoiceRow) => {
+    const a = m.get(key) ?? { key, label, gross: 0, commission: 0, paid: 0, unpaid: 0, count: 0 };
+    a.gross += i.total_gross_cents;
+    a.commission += invCommission(i);
+    if (i.status === "paid") a.paid += i.total_net_cents;
+    else if (INVOICE_UNPAID.has(i.status)) a.unpaid += i.total_net_cents;
+    a.count++;
+    m.set(key, a);
+  };
+  const invByMonth = new Map<string, Agg>();
+  const invBySeller = new Map<string, Agg>();
+  for (const i of invoices) {
+    const month = i.period_start.slice(0, 7);
+    addInv(invByMonth, month, month, i);
+    const sid = i.seller_id ?? "deleted";
+    const s = i.seller_id ? sellerById.get(i.seller_id) : undefined;
+    addInv(invBySeller, sid, s?.farm_name || s?.name || i.seller_legal_name || "(dzēsts ražotājs)", i);
+  }
+  const invMonths = [...invByMonth.values()].sort((a, b) => b.key.localeCompare(a.key)).slice(0, 12);
+  const invSellers = [...invBySeller.values()].sort((a, b) => b.unpaid - a.unpaid || b.gross - a.gross);
 
   // D7 — courier fees earned in last 30 days
   // Count per-seller-per-order: if order has 2 courier sellers, that's 2 courier fees
@@ -350,7 +411,7 @@ export default async function StatistikaPage() {
         <Kpi title="GMV / 30d" value={formatPrice(gmvMonth / 100)} sub={`vid. ${formatPrice(aovMonth / 100)}/pas.`} />
       </div>
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Kpi title={`Komisija (${COMMISSION_RATE}%)`} value={formatPrice(commissionMonth / 100)} sub="pēdējās 30d" tone="brand" />
+        <Kpi title={`Komisija (${COMMISSION_RATE}%)`} value={formatPrice(commissionMonth / 100)} sub={`30d · neto ${formatPrice(commissionNetMonth / 100)} + PVN`} tone="brand" />
         <Kpi title="Kurjera maksa (€3,50)" value={formatPrice(courierFeesMonth / 100)} sub={`${courierFeeCount} kur. pārdevēji×pasūt.`} tone="brand" />
         <Kpi title="Aktīvi produkti" value={`${listingStatusCounts.active ?? 0}`} sub={`${listings.length} kopā`} />
         <Kpi title="Beidzas drīz" value={`${expiring.length}`} sub="nāk. 3 dienās" tone={expiring.length > 0 ? "warn" : "ok"} />
@@ -361,6 +422,28 @@ export default async function StatistikaPage() {
           tone="brand"
         />
       </div>
+
+      {/* I — invoices & payouts */}
+      <section className="mt-8 rounded-xl border border-gray-100 bg-white p-5">
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-sm font-bold text-gray-900">Rēķini un izmaksas partneriem</h2>
+          <Link href="/admin/rekini" className="text-xs text-brand-600 hover:underline">Visi rēķini →</Link>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Kpi title="Pārdots (rēķinos)" value={formatPrice(invTotals.gross / 100)} sub={`${invoices.length} rēķini`} />
+          <Kpi title="Komisija (rēķinos)" value={formatPrice(invTotals.commission / 100)} sub="ar PVN" tone="brand" />
+          <Kpi title="Izmaksāts" value={formatPrice(invTotals.paid / 100)} sub={`${invTotals.paidCount} apmaksāti`} tone="ok" />
+          <Kpi title="Jāizmaksā" value={formatPrice(invTotals.unpaid / 100)} sub={`${invTotals.unpaidCount} neapmaksāti`} tone={invTotals.unpaidCount > 0 ? "warn" : "ok"} />
+        </div>
+        {invoices.length === 0 ? (
+          <p className="mt-4 text-sm text-gray-400">Vēl nav izrakstītu rēķinu.</p>
+        ) : (
+          <div className="mt-5 grid gap-6 lg:grid-cols-2">
+            <InvoiceTable title="Pa mēnešiem" firstCol="Mēnesis" rows={invMonths} />
+            <InvoiceTable title="Pa ražotājiem" firstCol="Ražotājs" rows={invSellers} />
+          </div>
+        )}
+      </section>
 
       {/* D1 timeline */}
       <section className="mt-8 rounded-xl border border-gray-100 bg-white p-5">
@@ -713,6 +796,40 @@ export default async function StatistikaPage() {
           </ul>
         )}
       </section>
+    </div>
+  );
+}
+
+function InvoiceTable({ title, firstCol, rows }: {
+  title: string;
+  firstCol: string;
+  rows: { key: string; label: string; gross: number; commission: number; paid: number; unpaid: number }[];
+}) {
+  return (
+    <div className="overflow-x-auto">
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">{title}</h3>
+      <table className="mt-2 w-full text-sm">
+        <thead className="text-xs uppercase tracking-wider text-gray-400">
+          <tr>
+            <th className="pb-2 text-left font-medium">{firstCol}</th>
+            <th className="pb-2 text-right font-medium">Bruto</th>
+            <th className="pb-2 text-right font-medium">Komisija</th>
+            <th className="pb-2 text-right font-medium">Izmaksāts</th>
+            <th className="pb-2 text-right font-medium">Jāizmaksā</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.key} className="border-t border-gray-50">
+              <td className="py-1.5 pr-3 text-gray-700"><span className="line-clamp-1">{r.label}</span></td>
+              <td className="py-1.5 text-right tabular-nums text-gray-900">{formatPrice(r.gross / 100)}</td>
+              <td className="py-1.5 text-right tabular-nums text-amber-700">{formatPrice(r.commission / 100)}</td>
+              <td className="py-1.5 text-right tabular-nums text-green-700">{formatPrice(r.paid / 100)}</td>
+              <td className={`py-1.5 text-right tabular-nums font-semibold ${r.unpaid > 0 ? "text-red-600" : "text-gray-400"}`}>{formatPrice(r.unpaid / 100)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

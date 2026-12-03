@@ -297,6 +297,12 @@ export default function ProduktisPage() {
                     <div className="mt-1 flex flex-wrap items-center gap-2 sm:hidden">
                       <span className="text-xs text-gray-500">{item.category}</span>
                       <span className="text-xs font-bold text-gray-900">{formatPrice(item.price)}</span>
+                      {item.price > 0 && (
+                        <span className="text-[10px] text-gray-400">
+                          <span className="text-amber-600">−{formatPrice(commissionForPrice(item.price, item.vat_rate ?? undefined))}</span>
+                          {" "}→ <span className="text-green-600">{formatPrice(netForPrice(item.price, item.vat_rate ?? undefined))}</span>
+                        </span>
+                      )}
                       <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", st.cls)}>{st.label}</span>
                     </div>
                   </div>
@@ -309,8 +315,8 @@ export default function ProduktisPage() {
                     <span className="text-sm font-bold text-gray-900">{formatPrice(item.price)}</span>
                     {item.price > 0 && (
                       <p className="text-[10px] text-gray-400">
-                        <span className="text-amber-600">−{formatPrice(commissionForPrice(item.price))}</span>
-                        {" "}→ <span className="text-green-600">{formatPrice(netForPrice(item.price))}</span>
+                        <span className="text-amber-600">−{formatPrice(commissionForPrice(item.price, item.vat_rate ?? undefined))}</span>
+                        {" "}→ <span className="text-green-600">{formatPrice(netForPrice(item.price, item.vat_rate ?? undefined))}</span>
                       </p>
                     )}
                   </div>

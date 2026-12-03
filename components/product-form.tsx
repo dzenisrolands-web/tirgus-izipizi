@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { lockers, categories } from "@/lib/mock-data";
 import { COMMISSION_RATE, COMMISSION_SERVICE_VAT, commissionBreakdown, commissionForPrice, netForPrice, vatAmountFromInclusive, exVatPrice, VAT_RATES, type VatRate } from "@/lib/commission";
 import { toUniqueSlug } from "@/lib/utils";
+import { operatorInfo } from "@/lib/operator-info";
 
 const UNITS = ["gab.", "kg", "g", "L", "ml", "100g", "500g", "komplekts", "paka"];
 const CATS = categories.filter(c => c !== "Visi");
@@ -401,7 +402,7 @@ export function ProductForm({
         </h2>
 
         <div className="rounded-xl bg-blue-50 border border-blue-200 px-3 py-2.5 text-xs leading-relaxed text-blue-800">
-          Komisija ir <strong>{COMMISSION_RATE}%</strong> no cenas <strong>bez produkta PVN</strong> + {COMMISSION_SERVICE_VAT}% PVN par komisijas pakalpojumu (SIA Svaigi ir PVN maksātājs). Produkta PVN ({form.vat_rate}%) noēmsi no saņemtās summas un maksāsi VID paš
+          Komisija ir fiksēta visiem produktiem: <strong>{COMMISSION_RATE}%</strong> no cenas <strong>bez produkta PVN</strong> + {COMMISSION_SERVICE_VAT}% PVN par komisijas pakalpojumu ({operatorInfo.shortName} ir PVN maksātājs). Komisija tiek automātiski ieturēta rēķinā, ko saņemsi 2x mēnesī. Produkta PVN ({form.vat_rate}%) tu deklarē un maksā VID pats.
         </div>
 
         {priceNum > 0 && (
@@ -415,7 +416,7 @@ export function ProductForm({
             {form.vat_rate > 0 && (
               <div className="flex items-center justify-between rounded-xl bg-purple-50 border border-purple-200 px-4 py-2.5">
                 <div>
-                  <span className="text-sm text-purple-800">Produkta PVN {form.vat_rate}% (maxā VID)</span>
+                  <span className="text-sm text-purple-800">Produkta PVN {form.vat_rate}% (maksā VID)</span>
                   <p className="text-[10px] text-purple-600">Cena bez PVN: {cb.exVat.toFixed(2)} €</p>
                 </div>
                 <span className="font-bold text-purple-700">{vatAmt.toFixed(2)} €</span>

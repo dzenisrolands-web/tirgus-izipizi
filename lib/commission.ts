@@ -4,6 +4,9 @@
  * Every product on tirgus.izipizi.lv uses the same commission rate.
  * Change constants here and they propagate everywhere:
  * product form, checkout, invoices, statistics.
+ *
+ * ONE formula (commissionBreakdown) is used everywhere — never compute
+ * commission as "gross × 15%" directly.
  */
 
 /** Commission rate in percent — applied to the ex-VAT (net of product VAT) price. */
@@ -13,7 +16,7 @@ export const COMMISSION_RATE = 15;
 export const COMMISSION_FRACTION = COMMISSION_RATE / 100;
 
 /**
- * VAT rate charged by the operator (SIA Svaigi) ON ITS COMMISSION SERVICE.
+ * VAT rate charged by the operator ON ITS COMMISSION SERVICE.
  * The operator is VAT-registered; its commission is a taxable service.
  */
 export const COMMISSION_SERVICE_VAT = 21;
@@ -21,8 +24,8 @@ export const COMMISSION_SERVICE_VAT = 21;
 /**
  * Full commission breakdown for a product.
  *
- * Law: commission is 15% of the ex-VAT (net) price.
- * SIA Svaigi adds 21% VAT on top of that as a taxable service provider.
+ * Commission is 15% of the ex-VAT (net) price.
+ * The operator adds 21% VAT on top of that as a taxable service provider.
  *
  * Example (21% product VAT, 10€ price):
  *   exVat         = 10 / 1.21       = 8.26 €
@@ -56,19 +59,17 @@ export function commissionBreakdown(
  */
 export const COURIER_FEE = 3.50;
 
-/**
- * Commission amount for a given gross price (assuming 21% product VAT).
- * For 21% VAT products: equals commissionBreakdown(price, 21).commissionTotal.
- * Use commissionBreakdown() for exact per-VAT-rate calculation.
- */
-export function commissionForPrice(price: number): number {
-  const { commissionTotal } = commissionBreakdown(price, 21);
-  return commissionTotal;
+/** Default product VAT rate when a listing has none stored. */
+export const DEFAULT_PRODUCT_VAT = 21;
+
+/** Total commission (net + service VAT) for a gross price. */
+export function commissionForPrice(price: number, productVatRate: number = DEFAULT_PRODUCT_VAT): number {
+  return commissionBreakdown(price, productVatRate).commissionTotal;
 }
 
-/** Net-to-seller for 21% VAT products. */
-export function netForPrice(price: number): number {
-  return commissionBreakdown(price, 21).netToSeller;
+/** Net-to-seller for a gross price. */
+export function netForPrice(price: number, productVatRate: number = DEFAULT_PRODUCT_VAT): number {
+  return commissionBreakdown(price, productVatRate).netToSeller;
 }
 
 /**
@@ -76,8 +77,76 @@ export function netForPrice(price: number): number {
  * @param price  Order total in EUR
  * @param isCourier  true if seller uses courier pickup mode
  */
-export function netForPriceWithDelivery(price: number, isCourier: boolean): number {
-  return Math.round((netForPrice(price) - (isCourier ? COURIER_FEE : 0)) * 100) / 100;
+export function netForPriceWithDelivery(price: number, isCourier: boolean, productVatRate: number = DEFAULT_PRODUCT_VAT): number {
+  return Math.round((netForPrice(price, productVatRate) - (isCourier ? COURIER_FEE : 0)) * 100) / 100;
+}
+
+// ─── Order-line snapshot ──────────────────────────────────────────────────────
+
+/**
+ * Commission snapshot stored on every order line (orders.items[]) at checkout
+ * and by the backfill script. Invoices and statistics read these numbers, so a
+ * future rate change never rewrites history.
+ */
+export type CommissionSnapshot = {
+  commission_rate: number;       // platform rate in % (15)
+  vat_rate: number;              // product VAT rate in % (0/5/12/21)
+  line_gross_cents: number;      // unit price × quantity
+  commission_net_cents: number;  // operator's net revenue
+  commission_vat_cents: number;  // 21% service VAT on commission
+  commission_cents: number;      // total deducted from seller
+  net_cents: number;             // gross − commission (before courier fee)
+};
+
+export function commissionSnapshot(
+  unitPrice: number,
+  quantity: number,
+  productVatRate: number = DEFAULT_PRODUCT_VAT,
+): CommissionSnapshot {
+  const grossCents = Math.round(Number(unitPrice) * 100) * Number(quantity);
+  const cb = commissionBreakdown(grossCents / 100, productVatRate);
+  const netC = Math.round(cb.commissionNet * 100);
+  const vatC = Math.round(cb.commissionVat * 100);
+  return {
+    commission_rate: COMMISSION_RATE,
+    vat_rate: productVatRate,
+    line_gross_cents: grossCents,
+    commission_net_cents: netC,
+    commission_vat_cents: vatC,
+    commission_cents: netC + vatC,
+    net_cents: grossCents - netC - vatC,
+  };
+}
+
+/** Read a stored snapshot from an order item, or compute it if missing. */
+export function lineCommission(item: {
+  price: number;
+  quantity: number;
+  vat_rate?: number | null;
+  commission_cents?: number | null;
+  commission_net_cents?: number | null;
+  commission_vat_cents?: number | null;
+  net_cents?: number | null;
+  line_gross_cents?: number | null;
+}): CommissionSnapshot {
+  if (
+    item.commission_cents != null &&
+    item.commission_net_cents != null &&
+    item.commission_vat_cents != null &&
+    item.net_cents != null &&
+    item.line_gross_cents != null
+  ) {
+    return {
+      commission_rate: COMMISSION_RATE,
+      vat_rate: item.vat_rate ?? DEFAULT_PRODUCT_VAT,
+      line_gross_cents: item.line_gross_cents,
+      commission_net_cents: item.commission_net_cents,
+      commission_vat_cents: item.commission_vat_cents,
+      commission_cents: item.commission_cents,
+      net_cents: item.net_cents,
+    };
+  }
+  return commissionSnapshot(item.price, item.quantity, item.vat_rate ?? DEFAULT_PRODUCT_VAT);
 }
 
 // ─── PVN (VAT) helpers ────────────────────────────────────────────────────────
@@ -106,18 +175,16 @@ export function exVatPrice(price: number, vatRate: number): number {
   return Math.round(price / (1 + vatRate / 100) * 100) / 100;
 }
 
-/**
- * Commission is calculated on the FULL (VAT-inclusive) price.
- * Seller is responsible for remitting VAT to the tax authority separately.
- */
+/** Seller-side breakdown for a gross price at a given product VAT rate. */
 export function sellerNetWithVat(
   price: number,
   vatRate: number,
-  isCourier = false
 ): { exVat: number; vatAmount: number; commission: number; net: number } {
-  const vatAmount = vatAmountFromInclusive(price, vatRate);
-  const exVat = exVatPrice(price, vatRate);
-  const commission = commissionForPrice(price); // on full inc-VAT price
-  const net = Math.round((price - commission) * 100) / 100;
-  return { exVat, vatAmount, commission, net };
+  const cb = commissionBreakdown(price, vatRate);
+  return {
+    exVat: exVatPrice(price, vatRate),
+    vatAmount: vatAmountFromInclusive(price, vatRate),
+    commission: cb.commissionTotal,
+    net: cb.netToSeller,
+  };
 }

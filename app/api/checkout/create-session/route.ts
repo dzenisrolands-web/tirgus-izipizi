@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { buildPayseraRedirectUrl } from "@/lib/paysera";
-import { COMMISSION_RATE } from "@/lib/commission";
+import { commissionSnapshot, DEFAULT_PRODUCT_VAT } from "@/lib/commission";
 import { validatePromoCode } from "@/lib/promo";
 
 type CheckoutItem = {
@@ -64,21 +64,21 @@ export async function POST(req: Request) {
     if (user) buyerId = user.id;
   }
 
-  // Enrich items with commission_rate snapshot from listings
+  // Enrich items with a commission snapshot (rate, product VAT, amounts) from listings
   const listingIds = body.items.map((i) => i.id);
   const { data: listings } = await supabase
     .from("listings")
-    .select("id, seller_id, commission_rate")
+    .select("id, seller_id, vat_rate")
     .in("id", listingIds);
-  const lookup = new Map<string, { seller_id: string; commission_rate: number | null }>();
-  for (const l of listings ?? []) lookup.set(l.id, { seller_id: l.seller_id, commission_rate: l.commission_rate });
+  const lookup = new Map<string, { seller_id: string; vat_rate: number | null }>();
+  for (const l of listings ?? []) lookup.set(l.id, { seller_id: l.seller_id, vat_rate: l.vat_rate });
 
   const enrichedItems = body.items.map((i) => {
     const ref = lookup.get(i.id);
     return {
       ...i,
       seller_id: ref?.seller_id ?? i.sellerId ?? null,
-      commission_rate: COMMISSION_RATE, // fixed platform commission
+      ...commissionSnapshot(i.price, i.quantity, ref?.vat_rate ?? DEFAULT_PRODUCT_VAT),
     };
   });
 

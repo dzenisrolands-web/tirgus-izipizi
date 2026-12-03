@@ -5,7 +5,7 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { sendPushToSubscriptions } from "@/lib/push";
-import { COMMISSION_RATE, COMMISSION_SERVICE_VAT, COURIER_FEE, commissionBreakdown, vatAmountFromInclusive, exVatPrice } from "@/lib/commission";
+import { COMMISSION_RATE, COMMISSION_SERVICE_VAT, COURIER_FEE, DEFAULT_PRODUCT_VAT, lineCommission as storedLineCommission, vatAmountFromInclusive } from "@/lib/commission";
 import { SELF_BILLING_VERSION, needsReconsent } from "@/lib/legal/self-billing";
 import type { Period } from "./period";
 
@@ -18,6 +18,12 @@ type OrderItem = {
   seller_id?: string | null;
   commission_rate?: number | null;
   vat_rate?: number | null; // product VAT rate (0/5/12/21)
+  // Commission snapshot written at checkout (see lib/commission.ts commissionSnapshot)
+  line_gross_cents?: number | null;
+  commission_net_cents?: number | null;
+  commission_vat_cents?: number | null;
+  commission_cents?: number | null;
+  net_cents?: number | null;
 };
 
 type OrderRow = {
@@ -127,18 +133,18 @@ export async function generateInvoicesForPeriod(period: Period): Promise<Generat
       if (!sellerId) continue;
       const rate = item.commission_rate ?? COMMISSION_RATE;
       // Product VAT rate: from item (if stored), listing lookup, or fallback
-      const vatRate = item.vat_rate ?? (item.id ? listingVatMap.get(item.id) : undefined) ?? 21;
+      const vatRate = item.vat_rate ?? (item.id ? listingVatMap.get(item.id) : undefined) ?? DEFAULT_PRODUCT_VAT;
 
       const unitPriceCents = Math.round(Number(item.price) * 100);
-      const lineGross = unitPriceCents * Number(item.quantity);
+      // Prefer the checkout snapshot; fall back to the shared formula for legacy rows.
+      const snap = storedLineCommission({ ...item, vat_rate: vatRate });
+      const lineGross = snap.line_gross_cents;
       const lineVatAmount = Math.round(vatAmountFromInclusive(lineGross / 100, vatRate) * 100);
       const lineExVat = lineGross - lineVatAmount;
-      // Commission: 15% of ex-VAT price + 21% VAT on commission
-      const cb = commissionBreakdown(lineGross / 100, vatRate);
-      const lineCommissionNet = Math.round(cb.commissionNet * 100); // operator net (before service VAT)
-      const lineCommissionVat = Math.round(cb.commissionVat * 100); // 21% service VAT
-      const lineCommission = lineCommissionNet + lineCommissionVat;  // total deduction
-      const lineNet = lineGross - lineCommission;
+      const lineCommissionNet = snap.commission_net_cents; // operator net (before service VAT)
+      const lineCommissionVat = snap.commission_vat_cents; // 21% service VAT
+      const lineCommission = snap.commission_cents;        // total deduction
+      const lineNet = snap.net_cents;
 
       let agg = bySeller.get(sellerId);
       if (!agg) {

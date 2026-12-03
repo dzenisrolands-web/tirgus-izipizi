@@ -101,9 +101,9 @@ export default function ParMumsPage() {
           <h2 className="text-xl font-extrabold text-gray-900">Mūsu stāsts</h2>
           <div className="mt-4 space-y-4 text-sm leading-relaxed text-gray-600">
             <p>
-              <strong>{operatorInfo.shortName}</strong> operē Latvijas pārtikas pakomātu
-              tīklu — skapjīšus ar temperatūras kontroli, kas darbojas 24/7 un ļauj saņemt
-              svaigu pārtiku tad, kad tas ir ērti, nevis tad, kad atvērts veikals.
+              <strong>IziPizi</strong> ir Latvijas pārtikas pakomātu tīkls — skapjīši ar
+              temperatūras kontroli, kas darbojas 24/7 un ļauj saņemt svaigu pārtiku tad,
+              kad tas ir ērti, nevis tad, kad atvērts veikals.
             </p>
             <p>
               Pakomātu tīkls atrisināja piegādi, bet neatbildēts palika galvenais jautājums:
@@ -115,6 +115,11 @@ export default function ParMumsPage() {
               Šodien ražotājs ievieto produktu pakomātā sev tuvākajā vietā, un pircējs to
               saņem vai nu pakomātā, vai ar kurjeru un ekspres piegādi uz mājām — atkarībā
               no tā, kas kuram ir ērtāk.
+            </p>
+            <p className="text-xs text-gray-500">
+              Tirgus vietu {operatorInfo.brandName} juridiski uztur{" "}
+              <strong>{operatorInfo.shortName}</strong> — tā pieņem pircēju maksājumus,
+              izraksta rēķinus un veic izmaksas ražotājiem.
             </p>
           </div>
         </section>

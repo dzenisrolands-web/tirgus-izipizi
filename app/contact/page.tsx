@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Mail, Phone, Clock, MapPin, MessageSquare } from "lucide-react";
+import { operatorInfo, formattedAddress } from "@/lib/operator-info";
 
 export const metadata: Metadata = {
   title: "Sazināties | tirgus.izipizi.lv",
@@ -24,9 +25,9 @@ const contacts = [
   {
     icon: <MapPin size={20} />,
     label: "Adrese",
-    value: "Rīga, Latvija",
+    value: `${operatorInfo.legalAddress.street}, ${operatorInfo.legalAddress.city}`,
     href: null,
-    desc: "IziPizi SIA, LV-1000",
+    desc: `${operatorInfo.shortName} · ${formattedAddress()}`,
   },
 ];
 
