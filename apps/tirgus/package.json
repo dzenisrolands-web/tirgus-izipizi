@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "test:finance": "playwright test --config=playwright.finance.config.ts",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

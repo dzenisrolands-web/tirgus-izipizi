@@ -5,7 +5,7 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { sendPushToSubscriptions } from "@/lib/push";
-import { COMMISSION_RATE, COMMISSION_SERVICE_VAT, COURIER_FEE, commissionBreakdown, vatAmountFromInclusive, exVatPrice } from "@/lib/commission";
+import { COMMISSION_SERVICE_VAT, COURIER_FEE, DEFAULT_PRODUCT_VAT, lineCommission as storedLineCommission, vatAmountFromInclusive } from "@/lib/commission";
 import { SELF_BILLING_VERSION, needsReconsent } from "@/lib/legal/self-billing";
 import type { Period } from "./period";
 
@@ -18,6 +18,12 @@ type OrderItem = {
   seller_id?: string | null;
   commission_rate?: number | null;
   vat_rate?: number | null; // product VAT rate (0/5/12/21)
+  // Commission snapshot written at checkout (see lib/commission.ts commissionSnapshot)
+  line_gross_cents?: number | null;
+  commission_net_cents?: number | null;
+  commission_vat_cents?: number | null;
+  commission_cents?: number | null;
+  net_cents?: number | null;
 };
 
 type OrderRow = {
@@ -64,13 +70,20 @@ export async function generateInvoicesForPeriod(period: Period): Promise<Generat
   const supabase = svc();
 
   // Fetch paid orders in period
-  const { data: orders, error: ordersErr } = await supabase
-    .from("orders")
-    .select("id, order_number, paid_at, items, seller_ids")
-    .gte("paid_at", period.start.toISOString())
-    .lte("paid_at", period.end.toISOString())
-    .eq("payment_status", "paid");
-  if (ordersErr) throw ordersErr;
+  const orders: OrderRow[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase
+      .from("orders")
+      .select("id, order_number, paid_at, items, seller_ids")
+      .gte("paid_at", period.start.toISOString())
+      .lte("paid_at", period.end.toISOString())
+      .eq("payment_status", "paid")
+      .order("id")
+      .range(from, from + 999);
+    if (error) throw error;
+    orders.push(...((data ?? []) as OrderRow[]));
+    if (!data || data.length < 1000) break;
+  }
 
   // Aggregate by seller
   // Collect all listing IDs to batch-fetch their vat_rate
@@ -81,11 +94,13 @@ export async function generateInvoicesForPeriod(period: Period): Promise<Generat
     }
   }
   const listingVatMap = new Map<string, number>(); // listingId -> vat_rate
-  if (allItemIds.size > 0) {
-    const { data: listings } = await supabase
+  const listingIds = Array.from(allItemIds);
+  for (let from = 0; from < listingIds.length; from += 200) {
+    const { data: listings, error } = await supabase
       .from("listings")
       .select("id, vat_rate")
-      .in("id", Array.from(allItemIds));
+      .in("id", listingIds.slice(from, from + 200));
+    if (error) throw error;
     for (const l of listings ?? []) {
       listingVatMap.set(l.id, l.vat_rate ?? 21);
     }
@@ -125,20 +140,20 @@ export async function generateInvoicesForPeriod(period: Period): Promise<Generat
     for (const item of order.items) {
       const sellerId = item.seller_id;
       if (!sellerId) continue;
-      const rate = item.commission_rate ?? COMMISSION_RATE;
       // Product VAT rate: from item (if stored), listing lookup, or fallback
-      const vatRate = item.vat_rate ?? (item.id ? listingVatMap.get(item.id) : undefined) ?? 21;
+      const vatRate = item.vat_rate ?? (item.id ? listingVatMap.get(item.id) : undefined) ?? DEFAULT_PRODUCT_VAT;
 
       const unitPriceCents = Math.round(Number(item.price) * 100);
-      const lineGross = unitPriceCents * Number(item.quantity);
+      // Prefer the checkout snapshot; fall back to the shared formula for legacy rows.
+      const snap = storedLineCommission({ ...item, vat_rate: vatRate });
+      const rate = snap.commission_rate;
+      const lineGross = snap.line_gross_cents;
       const lineVatAmount = Math.round(vatAmountFromInclusive(lineGross / 100, vatRate) * 100);
       const lineExVat = lineGross - lineVatAmount;
-      // Commission: 15% of ex-VAT price + 21% VAT on commission
-      const cb = commissionBreakdown(lineGross / 100, vatRate);
-      const lineCommissionNet = Math.round(cb.commissionNet * 100); // operator net (before service VAT)
-      const lineCommissionVat = Math.round(cb.commissionVat * 100); // 21% service VAT
-      const lineCommission = lineCommissionNet + lineCommissionVat;  // total deduction
-      const lineNet = lineGross - lineCommission;
+      const lineCommissionNet = snap.commission_net_cents; // operator net (before service VAT)
+      const lineCommissionVat = snap.commission_vat_cents; // 21% service VAT
+      const lineCommission = snap.commission_cents;        // total deduction
+      const lineNet = snap.net_cents;
 
       let agg = bySeller.get(sellerId);
       if (!agg) {
@@ -176,10 +191,15 @@ export async function generateInvoicesForPeriod(period: Period): Promise<Generat
 
   // Fetch seller details
   const sellerIds = Array.from(bySeller.keys());
-  const { data: sellers } = await supabase
-    .from("sellers")
-    .select("id, user_id, legal_name, registration_number, vat_number, is_vat_registered, legal_address, bank_name, bank_iban, self_billing_agreed, delivery_mode, self_billing_agreement_version")
-    .in("id", sellerIds);
+  const sellers: SellerRow[] = [];
+  for (let from = 0; from < sellerIds.length; from += 200) {
+    const { data, error } = await supabase
+      .from("sellers")
+      .select("id, user_id, legal_name, registration_number, vat_number, is_vat_registered, legal_address, bank_name, bank_iban, self_billing_agreed, delivery_mode, self_billing_agreement_version")
+      .in("id", sellerIds.slice(from, from + 200));
+    if (error) throw error;
+    sellers.push(...((data ?? []) as SellerRow[]));
+  }
   const sellerMap = new Map<string, SellerRow>();
   for (const s of (sellers ?? []) as SellerRow[]) sellerMap.set(s.id, s);
 
@@ -214,13 +234,14 @@ export async function generateInvoicesForPeriod(period: Period): Promise<Generat
     // Idempotency check — does invoice for this period already exist?
     const periodStart = period.start.toISOString().split("T")[0];
     const periodEnd = period.end.toISOString().split("T")[0];
-    const { data: existing } = await supabase
+    const { data: existing, error: existingErr } = await supabase
       .from("invoices")
       .select("id, invoice_number")
       .eq("seller_id", sellerId)
       .eq("period_start", periodStart)
       .eq("period_end", periodEnd)
       .maybeSingle();
+    if (existingErr) throw existingErr;
     if (existing) {
       skipped.push({ sellerId, reason: `already exists: ${existing.invoice_number}` });
       continue;
