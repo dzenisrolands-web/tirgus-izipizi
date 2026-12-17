@@ -19,7 +19,7 @@ export function periodForDate(d: Date): Period {
   if (day <= 15) {
     return {
       start: new Date(Date.UTC(y, m, 1)),
-      end: new Date(Date.UTC(y, m, 15, 23, 59, 59)),
+      end: new Date(Date.UTC(y, m, 15, 23, 59, 59, 999)),
       label: `${y}-${String(m + 1).padStart(2, "0")} (1.–15.)`,
     };
   }
@@ -27,7 +27,7 @@ export function periodForDate(d: Date): Period {
   const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
   return {
     start: new Date(Date.UTC(y, m, 16)),
-    end: new Date(Date.UTC(y, m, lastDay, 23, 59, 59)),
+    end: new Date(Date.UTC(y, m, lastDay, 23, 59, 59, 999)),
     label: `${y}-${String(m + 1).padStart(2, "0")} (16.–${lastDay}.)`,
   };
 }
@@ -48,8 +48,8 @@ export function previousPeriod(now: Date = new Date()): Period {
     const lastDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0)).getUTCDate();
     return {
       start: new Date(Date.UTC(y, m, 16)),
-      end: new Date(Date.UTC(y, m, lastDay, 23, 59, 59)),
-      label: `${y}-${String(m + 1).padStart(2, "0")} (16.–${lastDay}.)`,
+      end: new Date(Date.UTC(y, m, lastDay, 23, 59, 59, 999)),
+      label: `${new Date(Date.UTC(y, m, 16)).toISOString().slice(0, 7)} (16.–${lastDay}.)`,
     };
   }
   // Previous = 1st–15th of this month
@@ -57,7 +57,7 @@ export function previousPeriod(now: Date = new Date()): Period {
   const m = now.getUTCMonth();
   return {
     start: new Date(Date.UTC(y, m, 1)),
-    end: new Date(Date.UTC(y, m, 15, 23, 59, 59)),
+    end: new Date(Date.UTC(y, m, 15, 23, 59, 59, 999)),
     label: `${y}-${String(m + 1).padStart(2, "0")} (1.–15.)`,
   };
 }

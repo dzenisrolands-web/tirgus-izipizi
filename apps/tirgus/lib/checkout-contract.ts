@@ -27,6 +27,7 @@ export type CanonicalCartItem = {
   title: string;
   price: number;
   unitCents: number;
+  vatRate?: number;
   quantity: number;
   availableQuantity: number;
   unit: string;

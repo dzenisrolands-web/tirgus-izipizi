@@ -7,7 +7,11 @@ import { SIZES, type LabelData, type ShipmentSize } from "@/lib/shipping";
 import { supabase } from "@/lib/supabase";
 import { orderSellerIds } from "@/lib/security-api";
 import { formatPrice } from "@/lib/utils";
-import { COMMISSION_RATE, COURIER_FEE, commissionForPrice } from "@/lib/commission";
+import { COMMISSION_RATE, COURIER_FEE, lineCommission } from "@/lib/commission";
+
+/** Commission (EUR) for an order line — stored checkout snapshot, or shared formula for legacy rows. */
+const lineCommissionEur = (item: { price: number; quantity: number }) =>
+  lineCommission(item as Parameters<typeof lineCommission>[0]).commission_cents / 100;
 
 type Order = {
   id: string;
@@ -278,7 +282,7 @@ export default function DashboardPasutijumiPage() {
                         ? order.items.filter((item) => item.seller_id === sellerId)
                         : order.items; // fallback: show all if sellerId unknown
                       const mySubtotal = myItems.reduce((s, it) => s + it.price * it.quantity, 0);
-                      const myCommission = myItems.reduce((s, it) => s + commissionForPrice(it.price * it.quantity), 0);
+                      const myCommission = myItems.reduce((s, it) => s + lineCommissionEur(it), 0);
                       const myNet = Math.round((mySubtotal - myCommission - (deliveryMode === "courier" ? COURIER_FEE : 0)) * 100) / 100;
                       return (
                         <div className="rounded-xl bg-gray-100/60 px-4 py-3 space-y-1.5">
@@ -287,8 +291,7 @@ export default function DashboardPasutijumiPage() {
                           </p>
                           {/* Commission per item */}
                           {myItems.map((item, i) => {
-                            const lineTotal = item.price * item.quantity;
-                            const lineComm = commissionForPrice(lineTotal);
+                            const lineComm = lineCommissionEur(item);
                             return (
                               <div key={i} className="flex items-center justify-between text-xs">
                                 <span className="text-gray-500 truncate flex-1 mr-2">
