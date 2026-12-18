@@ -5,10 +5,11 @@ import type { SellerMeta } from "./sellers-meta";
 import { isPublicReady, normalizeUrl } from "./utils";
 import { publicProductImage } from "./product-image";
 import { fetchSellerReviews, unavailableSellerReviews, type SellerReviews } from "./seller-reviews";
+import { fetchPublicDeliveryAverages, type PublicDeliveryAverage } from "./tracking-public";
 
 const LISTING_COLS = "id, title, description, price, unit, category, image_url, locker_id, seller_id, quantity, created_at, variants, storage_type, express_delivery, courier_delivery, dispatch_days, slug";
-type PublicSeller = Seller & SellerReviews;
-type PublicListing = Omit<Listing, "seller"> & { seller: PublicSeller };
+type PublicSeller = Seller & SellerReviews & { deliveryAverage?: PublicDeliveryAverage };
+type PublicListing = Omit<Listing, "seller"> & { seller: PublicSeller; deliveryAverage?: PublicDeliveryAverage };
 
 function isPublicListing(listing: Listing): boolean {
   return Number.isFinite(listing.price) && isPublicReady(listing);
@@ -65,7 +66,7 @@ function mapVariants(raw: unknown): Variant[] | undefined {
   return out.length > 0 ? out : undefined;
 }
 
-function mapRow(item: Record<string, unknown>, s: Record<string, unknown> | null, reviews: SellerReviews = unavailableSellerReviews): PublicListing {
+function mapRow(item: Record<string, unknown>, s: Record<string, unknown> | null, reviews: SellerReviews = unavailableSellerReviews, deliveryAverage?: PublicDeliveryAverage): PublicListing {
   const locker = lockers.find((l) => l.id === item.locker_id) ?? lockers[0];
   return {
     id: item.id as string,
@@ -78,6 +79,7 @@ function mapRow(item: Record<string, unknown>, s: Record<string, unknown> | null
     lockerId: (item.locker_id as string) ?? locker.id,
     locker,
     sellerId: (s?.id as string) ?? (item.seller_id as string) ?? "",
+    ...(deliveryAverage ? { deliveryAverage } : {}),
     seller: {
       id: (s?.id as string) ?? "",
       name: (s?.name as string) ?? "",
@@ -118,10 +120,10 @@ export async function fetchActiveListings(): Promise<PublicListing[]> {
     .in("id", sellerIds);
 
   const sellersMap = Object.fromEntries((sellersData ?? []).map((s) => [s.id, s]));
-  const reviews = await fetchSellerReviews(sellerIds);
+  const [reviews, averages] = await Promise.all([fetchSellerReviews(sellerIds), fetchPublicDeliveryAverages(sellerIds)]);
 
   return rows
-    .map((item) => mapRow(item, sellersMap[item.seller_id] ?? null, reviews.get(item.seller_id)))
+    .map((item) => mapRow(item, sellersMap[item.seller_id] ?? null, reviews.get(item.seller_id), averages.get(item.seller_id)))
     .filter(isPublicListing);
 }
 
@@ -215,9 +217,9 @@ export async function fetchWeeklyFeatured(limit = 7): Promise<PublicListing[]> {
   const sellersMap = Object.fromEntries((sellersData ?? []).map((s) => [s.id, s]));
 
   // Order by featured position
-  const reviews = await fetchSellerReviews(sellerIds);
+  const [reviews, averages] = await Promise.all([fetchSellerReviews(sellerIds), fetchPublicDeliveryAverages(sellerIds)]);
   const positionMap = new Map(featured.map((f) => [f.listing_id, f.position]));
-  const mapped = rows.map((item) => mapRow(item, sellersMap[item.seller_id] ?? null, reviews.get(item.seller_id))).filter(isPublicListing);
+  const mapped = rows.map((item) => mapRow(item, sellersMap[item.seller_id] ?? null, reviews.get(item.seller_id), averages.get(item.seller_id))).filter(isPublicListing);
   return mapped.sort((a, b) =>
     (positionMap.get(a.id) ?? 99) - (positionMap.get(b.id) ?? 99)
   );
@@ -234,8 +236,8 @@ export async function fetchListingById(id: string): Promise<PublicListing | null
   if (error || !item) return null;
   const { data: s } = await supabase
     .from("sellers_public").select("id, name, farm_name, avatar_url, logo_url, status, location").eq("id", item.seller_id).single();
-  const reviews = await fetchSellerReviews([item.seller_id]);
-  const listing = mapRow(item, s, reviews.get(item.seller_id));
+  const [reviews, averages] = await Promise.all([fetchSellerReviews([item.seller_id]), fetchPublicDeliveryAverages([item.seller_id])]);
+  const listing = mapRow(item, s, reviews.get(item.seller_id), averages.get(item.seller_id));
   return isPublicListing(listing) ? listing : null;
 }
 
@@ -250,8 +252,8 @@ export async function fetchListingBySlug(slug: string): Promise<PublicListing | 
   if (error || !item) return null;
   const { data: s } = await supabase
     .from("sellers_public").select("id, name, farm_name, avatar_url, logo_url, status, location").eq("id", item.seller_id).single();
-  const reviews = await fetchSellerReviews([item.seller_id]);
-  const listing = mapRow(item, s, reviews.get(item.seller_id));
+  const [reviews, averages] = await Promise.all([fetchSellerReviews([item.seller_id]), fetchPublicDeliveryAverages([item.seller_id])]);
+  const listing = mapRow(item, s, reviews.get(item.seller_id), averages.get(item.seller_id));
   return isPublicListing(listing) ? listing : null;
 }
 
@@ -282,13 +284,14 @@ function mapSellerMeta(s: Record<string, unknown>): SellerMeta {
   };
 }
 
-function mapSellerRecord(s: Record<string, unknown>, reviews: SellerReviews = unavailableSellerReviews): PublicSeller {
+function mapSellerRecord(s: Record<string, unknown>, reviews: SellerReviews = unavailableSellerReviews, deliveryAverage?: PublicDeliveryAverage): PublicSeller {
   return {
     id: s.id as string,
     name: (s.name as string) ?? "",
     farmName: (s.farm_name as string) ?? (s.name as string) ?? "",
     avatar: (s.logo_url as string) || (s.avatar_url as string) || "",
     verified: s.status === "approved",
+    ...(deliveryAverage ? { deliveryAverage } : {}),
     ...reviews,
     location: (s.location as string) ?? "",
   };
@@ -307,11 +310,13 @@ export async function fetchDbSellerProfile(id: string): Promise<DbSellerProfile 
     .select(LISTING_COLS)
     .eq("seller_id", id).eq("status", "active").gt("price", 0);
 
-  const reviews = (await fetchSellerReviews([id])).get(id);
+  const [reviewSummaries, averages] = await Promise.all([fetchSellerReviews([id]), fetchPublicDeliveryAverages([id])]);
+  const reviews = reviewSummaries.get(id);
+  const average = averages.get(id);
   return {
-    seller: mapSellerRecord(s, reviews),
+    seller: mapSellerRecord(s, reviews, average),
     meta: mapSellerMeta(s),
-    listings: (listingsRows ?? []).map((item) => mapRow(item, s, reviews)).filter(isPublicListing),
+    listings: (listingsRows ?? []).map((item) => mapRow(item, s, reviews, average)).filter(isPublicListing),
   };
 }
 
@@ -325,7 +330,7 @@ export async function fetchApprovedSellers(): Promise<DbSellerProfile[]> {
   if (!rows || rows.length === 0) return [];
 
   const sellerIds = rows.map((s) => s.id);
-  const reviews = await fetchSellerReviews(sellerIds);
+  const [reviews, averages] = await Promise.all([fetchSellerReviews(sellerIds), fetchPublicDeliveryAverages(sellerIds)]);
   const { data: listingsRows } = await supabase
     .from("listings")
     .select(LISTING_COLS)
@@ -336,14 +341,14 @@ export async function fetchApprovedSellers(): Promise<DbSellerProfile[]> {
   const byId: Record<string, Listing[]> = {};
   (listingsRows ?? []).forEach((item) => {
     const sellerRow = rows.find((r) => r.id === item.seller_id) ?? null;
-    const mapped = mapRow(item, sellerRow, reviews.get(item.seller_id));
+    const mapped = mapRow(item, sellerRow, reviews.get(item.seller_id), averages.get(item.seller_id));
     if (!isPublicListing(mapped)) return;
     if (!byId[item.seller_id]) byId[item.seller_id] = [];
     byId[item.seller_id].push(mapped);
   });
 
   return rows.map((s) => ({
-    seller: mapSellerRecord(s, reviews.get(s.id)),
+    seller: mapSellerRecord(s, reviews.get(s.id), averages.get(s.id)),
     meta: mapSellerMeta(s),
     listings: byId[s.id] ?? [],
   }));

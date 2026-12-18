@@ -8,7 +8,10 @@ import { NextRequest } from "next/server";
 test("global headers are report-only and retain payment/analytics/Storage resource origins", async () => {
   expect(config.poweredByHeader).toBe(false);
   const routes = await config.headers!();
-  expect(routes).toEqual([{ source: "/:path*", headers: storefrontSecurityHeaders() }]);
+  expect(routes.map(r => r.source)).toEqual(["/:path*", "/pasutijums/:path*"]);
+  expect(routes[0]).toEqual({ source: "/:path*", headers: storefrontSecurityHeaders() });
+  expect(routes[1].headers).toContainEqual({ key: "Referrer-Policy", value: "no-referrer" });
+  expect(routes[1].headers.some(h => h.key === "Content-Security-Policy")).toBe(true);
   const values = Object.fromEntries(routes[0].headers.map(h => [h.key, h.value]));
   expect(values["Content-Security-Policy"]).toBeUndefined();
   const policy = values["Content-Security-Policy-Report-Only"];

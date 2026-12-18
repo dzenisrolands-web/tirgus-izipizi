@@ -3,6 +3,8 @@ import { buildPayseraRedirectUrl, trustedPaymentBaseUrl } from "@/lib/paysera";
 import { attachOrderCookie, newOrderNumber } from "@/lib/order-access";
 import { CheckoutError, orderItemSnapshot, record } from "@/lib/checkout-items";
 import { isClosedLockerId } from "@/lib/locker-policy";
+import { initializeTracking } from "@/lib/order-tracking-server";
+import { trackingEnabled, validateTrackingConfiguration } from "@/lib/order-tracking-access";
 import {
   buildCheckoutQuote, checkoutBuyerId, checkoutExpectationsMatch, checkoutFailure,
   checkoutJson, contactForCheckout, readCheckoutBody,
@@ -42,6 +44,7 @@ export async function POST(req: Request) {
       return checkoutJson({ ok: false, code: "QUOTE_CHANGED", error: "Grozs vai piegādes summa ir mainījusies. Atjauno aprēķinu vai lapu, pārskati un apstiprini vēlreiz.", quote }, 409);
     }
     const orderNumber = newOrderNumber("TRG");
+    if (trackingEnabled()) validateTrackingConfiguration();
     let paymentUrl: string;
     try {
       // Validate configuration before inserting; never derive a return URL from Host.
@@ -75,8 +78,10 @@ export async function POST(req: Request) {
     if (error || !order || order.order_number !== orderNumber) {
       throw new CheckoutError(503, "ORDER_UNAVAILABLE", "Neizdevās saglabāt pasūtījumu.");
     }
+    const trackingUrl = await initializeTracking(order.id, orderNumber, supabase);
     return attachOrderCookie(checkoutJson({
       ok: true, paymentUrl, orderId: orderNumber, totalCents: quote.totalCents, quoteFingerprint: quote.fingerprint,
+      ...(trackingUrl ? { trackingUrl } : {}),
     }), orderNumber);
   } catch (error) { return checkoutFailure(error); }
 }

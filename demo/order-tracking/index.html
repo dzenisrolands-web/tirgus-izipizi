@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="lv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Pasūtījuma izsekošanas demo | tirgus.izipizi.lv</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="demo-bar">
+    <div>
+      <strong>DEMO</strong>
+      <span>Izdomāti dati. Neviens pasūtījums, maksājums, e-pasts vai SMS netiek izmantots.</span>
+    </div>
+    <label>
+      Scenārijs
+      <select id="scenario" aria-label="Demo scenārijs"></select>
+    </label>
+  </header>
+
+  <main class="page">
+    <div class="intro">
+      <h1 id="page-title">Tavs pasūtījums</h1>
+      <p class="privacy">Šī saite ir privāta — nepārsūti to personām, kurām nedrīkst būt piekļuve pasūtījumam.</p>
+      <p class="order-number" id="order-number"></p>
+    </div>
+
+    <p id="notice" role="status" class="notice" hidden></p>
+    <section id="summary" class="summary" aria-live="polite"></section>
+    <section id="shipments" class="shipments"></section>
+    <section id="extra-preview" hidden></section>
+
+    <div class="actions">
+      <button id="refresh" type="button" class="primary">Atjaunot</button>
+      <button id="reset-clock" type="button">Atiestatīt demo laiku</button>
+      <button id="help" type="button">Sazināties ar atbalstu</button>
+    </div>
+    <p class="updated" id="updated"></p>
+  </main>
+  <script src="./app.js"></script>
+</body>
+</html>

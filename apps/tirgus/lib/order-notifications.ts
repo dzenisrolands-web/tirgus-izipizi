@@ -7,6 +7,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { sendPushToSubscriptions } from "@/lib/push";
 import { sendSms } from "@/lib/sms";
+import { isTrackedOrder } from "./order-tracking-server";
 
 type OrderRow = {
   id: string;
@@ -61,6 +62,9 @@ export async function notifyBuyerOrderStatus(
   status: string,
 ): Promise<{ pushSent: number; smsSent: boolean; reasons: string[] }> {
   const supabase = svc();
+  if (await isTrackedOrder(orderId, supabase)) {
+    return { pushSent: 0, smsSent: false, reasons: ["tracking outbox owns delivery events"] };
+  }
   const reasons: string[] = [];
   const { data: order, error: orderError } = await supabase
     .from("orders")
@@ -125,6 +129,7 @@ export async function notifySellersNewOrder(
   orderId: string,
 ): Promise<{ sent: number; reason?: string }> {
   const supabase = svc();
+  if (await isTrackedOrder(orderId, supabase)) return { sent: 0, reason: "tracking outbox owns seller notifications" };
   const { data: order } = await supabase
     .from("orders")
     .select("id, order_number, buyer_id, buyer_name, buyer_email, delivery_info, locker_code, items, seller_ids, total_cents")

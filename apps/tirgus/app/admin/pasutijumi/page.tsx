@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { ShoppingBag, Clock, CheckCircle, Search, Package, RefreshCw, CreditCard, AlertTriangle, Loader2, Send } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { formatPrice } from "@/lib/utils";
+import { TrackingEntryLink } from "@/components/order-tracking";
 
 type OrderItem = {
   title: string;
@@ -215,6 +216,7 @@ export default function AdminPasutijumiPage() {
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="mb-6 flex items-start justify-between gap-4">
         <div>
+          <TrackingEntryLink admin />
           <h1 className="text-2xl font-extrabold text-gray-900">Pasūtījumi</h1>
           <p className="mt-0.5 text-sm text-gray-500">
             {orders.length} kopā · ieņēmumi {formatPrice(totalRevenue / 100)}

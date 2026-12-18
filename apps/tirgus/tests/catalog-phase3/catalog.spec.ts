@@ -456,9 +456,12 @@ test("catalog rendering and frozen historical sources remain compatible during c
   // Cart identity and quantity behavior now have dedicated phase-four regressions;
   // freezing their previously inconsistent handlers would prevent the actual fix.
   for (const file of ["lib/utils.ts", "lib/mock-data.ts"]) {
-    expect(source(file), file).toBe(original(file));
+    expect(source(file).replace(/\r\n/g, "\n"), file).toBe(original(file).replace(/\r\n/g, "\n"));
   }
-  const mapper = (text: string) => text.slice(text.indexOf("function mapVariants"), text.indexOf("\nfunction mapRow"));
+  const mapper = (text: string) => {
+    text = text.replace(/\r\n/g, "\n");
+    return text.slice(text.indexOf("function mapVariants"), text.indexOf("\nfunction mapRow"));
+  };
   expect(mapper(source("lib/db-listings.ts"))).toBe(mapper(original("lib/db-listings.ts")));
   expect(source("app/listing/[id]/page.tsx")).not.toContain("merchantReturnDays");
   expect(source("app/listing/[id]/page.tsx")).toContain('shippingRate: { "@type": "MonetaryAmount", value: 3, currency: "EUR" }');

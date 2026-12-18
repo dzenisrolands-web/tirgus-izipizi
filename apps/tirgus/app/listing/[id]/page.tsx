@@ -7,6 +7,7 @@ import { fetchListingById, fetchListingBySlug, fetchDbSellerProfile } from "@/li
 import { formatPrice, getStorageType, storageConfig } from "@/lib/utils";
 import { ListingCard } from "@/components/listing-card";
 import { DeliveryChoice } from "@/components/delivery-choice";
+import { DeliveryAverage } from "@/components/delivery-average";
 import { ReviewsSectionDb } from "@/components/reviews-section-db";
 import { AddToCartButton } from "@/components/add-to-cart-button";
 import { VariantSelector } from "@/components/variant-selector";
@@ -199,6 +200,7 @@ export default async function ListingPage({ params }: { params: Promise<{ id: st
           </div>
 
           <DeliveryChoice locker={listing.locker} price={listing.price} isHomeLocker={isHomeLocker} expressAvailable={expressAvailable} courierAvailable={listing.courier_delivery ?? true} />
+          <DeliveryAverage average={listing.deliveryAverage} />
 
           <div className="rounded-xl border border-gray-100 p-4">
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Pārdevējs</p>

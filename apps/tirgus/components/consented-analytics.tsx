@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { PageviewTracker } from "./pageview-tracker";
@@ -12,9 +13,11 @@ const snapshot = () => hasConsent("analytics");
 const serverSnapshot = () => false;
 
 export function ConsentedAnalytics() {
+  const pathname = usePathname();
   const enabled = useSyncExternalStore(subscribeConsent, snapshot, serverSnapshot);
-  useEffect(observeAnalyticsConsent, []);
+  useEffect(observeAnalyticsConsent, [pathname]);
   if (!enabled) return null;
+  if (/^\/pasutijums(?:\/|$)/.test(pathname)) return null;
   return <>
     <Analytics beforeSend={consentedAnalyticsEvent} />
     <SpeedInsights beforeSend={consentedAnalyticsEvent} />

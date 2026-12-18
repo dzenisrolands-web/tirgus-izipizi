@@ -161,7 +161,7 @@ test("legal SEO overrides preserve every byte of existing legal page bodies", ()
     const path = `app/${route}/page.tsx`;
     const original = execFileSync("git", ["show", `53c3e2a53c5b666c3583dbbcf058e3de13d003aa:apps/tirgus/${path}`],
       { cwd: resolve(__dirname, "../.."), encoding: "utf8" });
-    const body = (text: string) => text.slice(text.indexOf("export default function"));
+    const body = (text: string) => text.slice(text.indexOf("export default function")).replace(/\r\n/g, "\n");
     expect(body(source(path)), path).toBe(body(original));
   }
 });

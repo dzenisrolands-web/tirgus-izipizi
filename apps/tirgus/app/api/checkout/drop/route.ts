@@ -4,6 +4,8 @@ import { buildPayseraRedirectUrl, trustedPaymentBaseUrl } from "@/lib/paysera";
 import { attachOrderCookie, newOrderNumber } from "@/lib/order-access";
 import { lockers } from "@/lib/mock-data";
 import { isClosedLockerId } from "@/lib/locker-policy";
+import { initializeTracking } from "@/lib/order-tracking-server";
+import { trackingEnabled, validateTrackingConfiguration } from "@/lib/order-tracking-access";
 
 /**
  * Reserve a drop and start Paysera checkout in one shot.
@@ -58,6 +60,10 @@ export async function POST(req: Request) {
   }
 
   // Reserve via RPC (atomic)
+  if (trackingEnabled()) {
+    try { validateTrackingConfiguration(); }
+    catch { return NextResponse.json({ error: "Pasūtījuma izsekošana nav konfigurēta." }, { status: 503 }); }
+  }
   const { data: reservation, error: rpcErr } = await supabase.rpc("reserve_hot_drop", {
     p_drop_id: dropId,
     p_buyer_id: user.id,
@@ -149,5 +155,8 @@ export async function POST(req: Request) {
     );
   }
 
-  return attachOrderCookie(NextResponse.json({ paymentUrl, orderId: order.order_number }), order.order_number);
+  const trackingUrl = await initializeTracking(order.id, order.order_number, supabase);
+  return attachOrderCookie(NextResponse.json({ paymentUrl, orderId: order.order_number,
+    ...(trackingUrl ? { trackingUrl } : {}),
+  }), order.order_number);
 }

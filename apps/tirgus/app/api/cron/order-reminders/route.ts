@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { notifySellerReminder, notifyOrderAutoCancelled } from "@/lib/order-notifications";
+import { isTrackedOrder } from "@/lib/order-tracking-server";
 
 // Vercel Cron — runs every 15 minutes.
 // Goal: keep sellers from sleeping on a paid order. Three escalating reminder
@@ -45,6 +46,7 @@ export async function GET(req: Request) {
   if (staleError) return NextResponse.json({ error: "Order query failed" }, { status: 500 });
   let cancelled = 0;
   for (const o of stale ?? []) {
+    if (await isTrackedOrder(o.id, supabase)) continue;
     const { data: changed, error } = await supabase
       .from("orders")
       .update({ status: "cancelled", auto_cancelled_at: new Date().toISOString() })
@@ -75,6 +77,7 @@ export async function GET(req: Request) {
   if (pendingError) return NextResponse.json({ error: "Order query failed" }, { status: 500 });
   let reminded = 0;
   for (const o of pending ?? []) {
+    if (await isTrackedOrder(o.id, supabase)) continue;
     if (!o.paid_at) continue;
     const elapsedMin = (nowMs - new Date(o.paid_at).getTime()) / 60_000;
     const nextSlot = REMINDER_SLOTS_MIN[o.seller_reminded_count];
