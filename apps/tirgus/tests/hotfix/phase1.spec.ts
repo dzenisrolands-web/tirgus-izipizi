@@ -148,11 +148,14 @@ test("pricing release preserves historical data, invoices, operator, commission 
     "lib/utils.ts", "lib/mock-data.ts", "lib/commission.ts"]) {
     const original = execFileSync("git", ["show", `aa88b6575a4146e630bf24f40af5683825675305:apps/tirgus/${path}`],
       { cwd: app, encoding: "utf8" });
-    expect(source(path), path).toBe(original);
+    expect(source(path).replace(/\r\n/g, "\n"), path).toBe(original.replace(/\r\n/g, "\n"));
   }
   const changedMigrations = execFileSync("git", ["diff", "--name-only",
     "aa88b6575a4146e630bf24f40af5683825675305", "--", "supabase/migrations"],
   { cwd: resolve(app, "../.."), encoding: "utf8" });
-  expect(changedMigrations).toBe("");
+  // The tracking release adds only its explicitly reviewed, default-off schema.
+  expect(changedMigrations.trim().split(/\r?\n/).filter(Boolean)).toEqual([
+    "supabase/migrations/202612170001_order_tracking.sql",
+  ]);
   expect(source("app/api/checkout/create-session/route.ts")).not.toContain("createReservedOrder");
 });

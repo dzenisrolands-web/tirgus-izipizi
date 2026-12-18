@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { generateShipmentNumber, type ShipmentSize, type LabelData } from "@/lib/shipping";
 import { isClosedLockerId } from "@/lib/locker-policy";
 import { bearerToken, orderSellerIds } from "@/lib/security-api";
+import { isTrackedOrder } from "@/lib/order-tracking-server";
 
 /**
  * POST /api/shipments/create-from-order
@@ -62,6 +63,9 @@ export async function POST(req: Request) {
   if (sellerError) return NextResponse.json({ error: "Seller query failed" }, { status: 500 });
   if (!seller || !sellerIds.includes(seller.id)) {
     return NextResponse.json({ error: "Nav ražotāja profila" }, { status: 403 });
+  }
+  if (await isTrackedOrder(orderId, sb)) {
+    return NextResponse.json({ error: "Izmanto piegāžu plānu. Pavaddokuments neapstiprina ievietošanu klienta pakomātā." }, { status: 409 });
   }
   if (!isAdmin && sellerIds.length !== 1) {
     return NextResponse.json({ error: "Multi-seller fulfillment requires admin coordination" }, { status: 409 });

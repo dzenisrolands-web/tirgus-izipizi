@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { bearerToken, orderSellerIds } from "@/lib/security-api";
+import { isTrackedOrder } from "@/lib/order-tracking-server";
 
 /**
  * Seller accepts their part of a paid order. Existing JSONB is updated using
@@ -33,6 +34,9 @@ export async function POST(req: Request) {
   if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 });
   const sellerIds = orderSellerIds(order);
   if (!sellerIds.includes(seller.id)) return NextResponse.json({ error: "Not your order" }, { status: 403 });
+  if (await isTrackedOrder(orderId, supabase)) {
+    return NextResponse.json({ error: "Norādi gatavības laiku piegāžu plānā.", trackingRequired: true }, { status: 409 });
+  }
   if (order.payment_status !== "paid" || !["paid", "processing"].includes(order.status)) {
     return NextResponse.json({ error: "Order is not awaiting paid confirmation" }, { status: 409 });
   }

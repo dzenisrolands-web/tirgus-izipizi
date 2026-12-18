@@ -13,6 +13,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { loadAndRender } from "@/lib/email-templates";
 import { emailFooterLine } from "@/lib/operator-info";
+import { isTrackedOrder } from "./order-tracking-server";
 
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 
@@ -22,6 +23,7 @@ export type SendEmailParams = {
   html: string;
   text?: string;
   replyTo?: string;
+  idempotencyKey?: string;
 };
 
 export type SendEmailResult =
@@ -47,6 +49,7 @@ export async function sendEmail(p: SendEmailParams): Promise<SendEmailResult> {
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
+        ...(p.idempotencyKey ? { "Idempotency-Key": p.idempotencyKey } : {}),
       },
       body: JSON.stringify({
         from,
@@ -378,6 +381,10 @@ export async function sendAllOrderEmails(orderId: string): Promise<{
   };
 
   // 1. Buyer confirmation
+  if (await isTrackedOrder(orderId, supabase)) {
+    const queued: SendEmailResult = { ok: false, error: "tracking outbox owns order emails" };
+    return { buyer: queued, sellers: [], admin: queued };
+  }
   const buyer = order.buyer_email
     ? await sendOrderConfirmationEmail(emailData)
     : { ok: false, error: "no buyer_email" } as SendEmailResult;

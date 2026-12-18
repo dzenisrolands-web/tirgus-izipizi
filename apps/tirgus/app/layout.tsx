@@ -16,6 +16,7 @@ import { PWAInstallButton } from "@/components/pwa-install-button";
 import { ConsentedAnalytics } from "@/components/consented-analytics";
 import { EmailSubscribeBanner } from "@/components/email-subscribe-banner";
 import { operatorInfo, siteFooterLine } from "@/lib/operator-info";
+import { PublicChrome } from "@/components/public-chrome";
 
 const inter = Inter({
   subsets: ["latin", "latin-ext"],
@@ -155,17 +156,22 @@ export default function RootLayout({
         <CartProvider>
           <BuyerAddressProvider>
             <StorageTypesProvider>
-              <IziPiziNetworkBar />
-              <Nav />
-              <BuyerAddressPrompt />
+              <PublicChrome>
+                <IziPiziNetworkBar />
+                <Nav />
+                <BuyerAddressPrompt />
+              </PublicChrome>
               <main className="pb-16 md:pb-0">
                 <PageTransition>{children}</PageTransition>
               </main>
-              <MobileBottomNav />
-              <PWAInstallButton />
+              <PublicChrome>
+                <MobileBottomNav />
+                <PWAInstallButton />
+              </PublicChrome>
             </StorageTypesProvider>
           </BuyerAddressProvider>
         </CartProvider>
+        <PublicChrome>
         <CookieConsent />
         <EmailSubscribeBanner />
         <footer className="mt-20 border-t border-gray-100 bg-gray-50">
@@ -221,6 +227,7 @@ export default function RootLayout({
             </div>
           </div>
         </footer>
+        </PublicChrome>
       </body>
     </html>
   );

@@ -16,6 +16,20 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: storefrontSecurityHeaders(),
       },
+      {
+        source: "/pasutijums/:path*",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "Content-Security-Policy", value: [
+            "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'",
+            "img-src 'self' data:", "font-src 'self'", "object-src 'none'", "base-uri 'self'",
+            "frame-ancestors 'none'", "form-action 'self'",
+            `connect-src 'self' ${process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : "https://*.supabase.co"}`,
+          ].join("; ") },
+        ],
+      },
     ];
   },
   async redirects() {
