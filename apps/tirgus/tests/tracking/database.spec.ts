@@ -28,7 +28,7 @@ test.beforeAll(async () => {
     $$;
     CREATE TABLE public.sellers(id uuid PRIMARY KEY,user_id uuid,name text,farm_name text,home_locker_ids text[]);
     CREATE TABLE public.orders(id uuid PRIMARY KEY,order_number text UNIQUE,status text,payment_status text,
-      created_at timestamptz DEFAULT now(),paid_at timestamptz,items jsonb,seller_ids uuid[],
+      created_at timestamptz DEFAULT now(),paid_at timestamptz,items jsonb,seller_ids text[],
       delivery_type text,delivery_info jsonb,locker_code text,seller_confirmations jsonb,buyer_id uuid);
     ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
     GRANT SELECT,UPDATE ON orders TO authenticated;
@@ -43,7 +43,7 @@ test.afterAll(async () => { await db?.close(); });
 test.beforeEach(async () => {
   await db.exec("RESET ROLE; SELECT set_config('request.jwt.claims','',false); TRUNCATE orders CASCADE;");
   await db.query(`INSERT INTO orders(id,order_number,status,payment_status,paid_at,items,seller_ids,delivery_type,delivery_info)
-    VALUES($1,'TRG-FIXTURE','paid','paid',now()-interval '1 hour',$2::jsonb,$3::uuid[],'locker',
+    VALUES($1,'TRG-FIXTURE','paid','paid',now()-interval '1 hour',$2::jsonb,$3::text[],'locker',
       '{"locker_id":"brivibas","locker_name":"Fixture locker"}')`, [orderId, JSON.stringify(baseItems), [sellerA,sellerB]]);
   await db.query("SELECT order_tracking_initialize($1,false)", [orderId]);
 });
@@ -231,7 +231,7 @@ test("ordinary authenticated SQL cannot read other producers' full order or writ
 test("verified callback's existing failed-to-paid retry transition is permitted",async()=>{
   await db.exec("TRUNCATE orders CASCADE");
   await db.query(`INSERT INTO orders(id,order_number,status,payment_status,items,seller_ids,delivery_type,delivery_info)
-    VALUES($1,'TRG-RETRY','pending','failed',$2::jsonb,$3::uuid[],'locker','{"locker_id":"brivibas"}')`,
+    VALUES($1,'TRG-RETRY','pending','failed',$2::jsonb,$3::text[],'locker','{"locker_id":"brivibas"}')`,
     [orderId,JSON.stringify(baseItems),[sellerA,sellerB]]);
   await db.query("SELECT order_tracking_initialize($1,false)",[orderId]);
   await db.query("UPDATE orders SET status='paid',payment_status='paid',paid_at=now() WHERE id=$1",[orderId]);
