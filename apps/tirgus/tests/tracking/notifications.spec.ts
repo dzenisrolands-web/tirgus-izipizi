@@ -54,6 +54,10 @@ for (const scenario of ["accepted","provider_failure","test_order","collected_re
           scenario==="test_seller_email"?"awaiting_confirmation":"ready",
           revision:2,seller_name:"Producer",promised_ready_at:new Date(Date.now()+3600000).toISOString(),
           collect_by:new Date(Date.now()+(scenario==="expired_all_ready"?-1:1)*3600000).toISOString(),
+          method:"locker",confirmed_at:new Date(Date.now()-7200000).toISOString(),
+          ready_at:new Date(Date.now()-3600000).toISOString(),
+          locker_code_assigned_at:new Date(Date.now()-5400000).toISOString(),
+          locker_code_assigned_by:"10000000-0000-4000-8000-000000000001",
           locker_code:"TOP-SECRET-PIN",destination:{locker_name:"Fixture"},issue:null };
         return Response.json(url.searchParams.get("select")==="state,collect_by,issue"?[s]:s);
       }

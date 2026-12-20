@@ -86,7 +86,8 @@ function fixture(options: {
       expect(url.searchParams.get("status")).toBe("eq.active");
       expect(url.searchParams.get("order")).toBe("id.asc");
       expect(new Headers(init.headers).get("prefer")).toContain("count=exact");
-      expect(url.searchParams.get("select")).not.toMatch(/vat_rate|delivery_mode|commission_rate/);
+      expect(url.searchParams.get("select")).toContain("vat_rate");
+      expect(url.searchParams.get("select")).not.toMatch(/delivery_mode|commission_rate/);
       if (options.listingError) return Response.json({ code: "XX000" }, { status: 503 });
       const active = rows.filter(row => row.status === "active").sort((left, right) => left.id.localeCompare(right.id));
       const offset = Number(url.searchParams.get("offset") ?? 0);
@@ -494,7 +495,8 @@ test("guest quote-to-checkout persists only canonical whitelisted snapshot and k
     seller_ids: [s], total_cents: 4300, status: "pending", payment_status: "awaiting",
     items: [{ id: a, listing_id: a, variant_id: v, cart_item_id: canonicalCartId(a, v), title: "Real product — Large", price: 20, seller_id: s, commission_rate: 15 }],
   });
-  for (const field of ["drop_id", "reservation_id", "paid_at", "vat_rate"]) expect((order.items as Row[])[0]).not.toHaveProperty(field);
+  for (const field of ["drop_id", "reservation_id", "paid_at"]) expect((order.items as Row[])[0]).not.toHaveProperty(field);
+  expect((order.items as Row[])[0]).toMatchObject({ vat_rate: 21, commission_rate: 15 });
   const cookie = response.headers.get("set-cookie")!.split(";")[0];
   const access = new Request(`${origin}/order`, { headers: { cookie } });
   expect(hasOrderCapability(access, result.orderId)).toBe(true);
@@ -571,10 +573,14 @@ test("payment configuration is validated before insert; insert errors return503 
   expect(response.headers.get("set-cookie")).toBeNull();
 });
 test("phase2 payment/access and promo redemption source remains byte-compatible", () => {
-  const original = (file: string) => execFileSync("git", ["show", `${contractBase}:apps/tirgus/${file}`], { cwd: app, encoding: "utf8" }).replace(/\r\n/g, "\n");
+  const normalize = (text: string) => text.replace(/\r\n/g, "\n");
+  const original = (file: string) => normalize(execFileSync("git", ["show", `${contractBase}:apps/tirgus/${file}`], { cwd: app, encoding: "utf8" }));
   for (const file of ["lib/paysera.ts", "lib/order-access.ts", "app/api/webhooks/paysera/route.ts",
     "app/api/checkout/retry-payment/route.ts", "app/api/checkout/confirm-arrival/route.ts",
-    "lib/checkout-contract.ts", "lib/cart-identity.ts"]) expect(readFileSync(resolve(app, file), "utf8").replace(/\r\n/g, "\n"), file).toBe(original(file));
+    "lib/cart-identity.ts"]) expect(normalize(readFileSync(resolve(app, file), "utf8")), file).toBe(original(file));
+  // Finance adds one server-derived field; all other cart/payment types stay frozen.
+  expect(normalize(readFileSync(resolve(app, "lib/checkout-contract.ts"), "utf8")).replace("  vatRate?: number;\n", ""))
+    .toBe(original("lib/checkout-contract.ts"));
   const redemption = (text: string) => text.slice(text.indexOf("export async function redeemPromoCode"));
-  expect(redemption(readFileSync(resolve(app, "lib/promo.ts"), "utf8").replace(/\r\n/g, "\n"))).toBe(redemption(original("lib/promo.ts")));
+  expect(redemption(normalize(readFileSync(resolve(app, "lib/promo.ts"), "utf8")))).toBe(redemption(original("lib/promo.ts")));
 });

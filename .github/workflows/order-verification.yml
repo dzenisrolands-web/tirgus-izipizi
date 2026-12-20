@@ -1,0 +1,67 @@
+name: Order and notification verification
+
+on:
+  pull_request:
+    paths:
+      - "apps/tirgus/**"
+      - "supabase/migrations/**"
+      - "supabase/deployments/order-tracking/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/order-verification.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/tirgus/**"
+      - "supabase/migrations/**"
+      - "supabase/deployments/order-tracking/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/order-verification.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: order-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install locked dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts
+      - name: Check generated migration bundle
+        run: npm run tracking:sql:check --workspace apps/tirgus
+      - name: Verify finance, order state and mocked notification decisions
+        run: npm run verify:orders --workspace apps/tirgus
+      - name: Typecheck
+        run: npm run typecheck --workspace apps/tirgus
+      - name: Lint verification and core finance code
+        run: >-
+          npm exec --workspace apps/tirgus -- eslint
+          lib/commission.ts lib/checkout-items.ts lib/checkout-contract.ts
+          lib/invoice/generate.ts lib/invoice/readiness.ts lib/invoice/period.ts
+          lib/order-tracking-notifications.ts app/api/admin/invoice-readiness/route.ts
+          tests/finance tests/order-verification
+          playwright.finance.config.ts playwright.order-verification.config.ts
+          --max-warnings 0
+      - name: Upload synthetic verification results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: order-verification-results
+          path: apps/tirgus/test-results/order-verification/results.json
+          if-no-files-found: warn
+          retention-days: 7
