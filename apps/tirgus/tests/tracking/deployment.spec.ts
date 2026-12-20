@@ -10,9 +10,11 @@ const folder = resolve(root, "supabase/deployments/order-tracking");
 const install = readFileSync(resolve(folder, "install.sql"), "utf8").replace(/\r\n/g, "\n");
 const verify = readFileSync(resolve(folder, "verify.sql"), "utf8").replace(/\r\n/g, "\n");
 const rollback = readFileSync(resolve(folder, "rollback-empty.sql"), "utf8").replace(/\r\n/g, "\n");
+const preflight = readFileSync(resolve(folder, "preflight.sql"), "utf8").replace(/\r\n/g, "\n");
 let db: PGlite;
 let databaseName: string;
 const originalId = "90000000-0000-4000-8000-000000000001";
+const originalSellerId = "90000000-0000-4000-8000-000000000002";
 function authorize(sql: string, action = "INSTALL_EMPTY_ORDER_TRACKING") {
   return sql.replace("'REPLACE_PROJECT_REF'", "'abcdefghijklmnopqrst'")
     .replace("'REPLACE_DATABASE'", `'${databaseName}'`)
@@ -31,8 +33,8 @@ async function uninstalled() {
     .toEqual({ ledger: null });
 }
 async function originalUnchanged() {
-  expect((await db.query("SELECT id,status,payment_status,items FROM orders")).rows).toEqual([
-    { id: originalId, status: "pending", payment_status: "awaiting", items: [] },
+  expect((await db.query("SELECT id,status,payment_status,items,seller_ids FROM orders")).rows).toEqual([
+    { id: originalId, status: "pending", payment_status: "awaiting", items: [], seller_ids: [originalSellerId] },
   ]);
 }
 test.beforeEach(async () => {
@@ -44,17 +46,20 @@ test.beforeEach(async () => {
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT NULL::uuid; $$;
     CREATE TABLE sellers(id uuid PRIMARY KEY,user_id uuid,name text,farm_name text,home_locker_ids text[]);
     CREATE TABLE orders(id uuid PRIMARY KEY,order_number text UNIQUE,status text,payment_status text,
-      created_at timestamptz DEFAULT now(),paid_at timestamptz,items jsonb,seller_ids uuid[],
+      created_at timestamptz DEFAULT now(),paid_at timestamptz,items jsonb,seller_ids text[],
       delivery_type text,delivery_info jsonb,locker_code text,seller_confirmations jsonb,buyer_id uuid);
     ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
     GRANT SELECT ON orders TO authenticated;
     CREATE POLICY fixture_read ON orders FOR SELECT TO authenticated USING(true);
-    INSERT INTO orders(id,order_number,status,payment_status,items)
-      VALUES('${originalId}','SYNTHETIC-LEGACY','pending','awaiting','[]');
+    INSERT INTO orders(id,order_number,status,payment_status,items,seller_ids)
+      VALUES('${originalId}','SYNTHETIC-LEGACY','pending','awaiting','[]',ARRAY['${originalSellerId}']::text[]);
   `);
   databaseName = (await db.query<{ name: string }>("SELECT current_database() AS name")).rows[0].name;
 });
 test.afterEach(async () => { await db?.close(); });
+async function preflightReady() {
+  return (await db.query<{ ready: boolean; issues: string[] }>(preflight)).rows[0];
+}
 
 test("generated SQL is reproducible and has no nested transaction or psql commands", () => {
   execFileSync(process.execPath, [resolve(folder, "generate.mjs"), "--check"], { cwd: root });
@@ -70,17 +75,29 @@ test("unmodified operator templates refuse installation and rollback without cha
   await uninstalled();
   await originalUnchanged();
 });
+test("read-only preflight leaves the production-shaped fixture entirely uninstalled", async () => {
+  expect(await preflightReady()).toMatchObject({ ready: true, issues: [] });
+  await uninstalled();
+  await originalUnchanged();
+  expect(preflight).not.toMatch(/LOCK TABLE|CREATE (TABLE|FUNCTION|SCHEMA)|ALTER TABLE/);
+});
 test("installation verifies inside its transaction, preserves old orders, and supports read-only verification", async () => {
+  expect((await preflightReady()).ready).toBe(true);
   await db.exec(authorize(install));
   await db.exec(verify);
   expect((await db.query("SELECT count(*)::int AS count FROM order_tracking_orders")).rows[0]).toEqual({ count: 0 });
   expect((await db.query("SELECT installer_version FROM order_tracking_deploy.installation")).rows[0])
-    .toEqual({ installer_version: "tracking-deploy-v1" });
+    .toEqual({ installer_version: "tracking-deploy-v2" });
+  expect((await db.query(`SELECT format_type(atttypid,atttypmod) AS type FROM pg_attribute
+    WHERE attrelid='orders'::regclass AND attname='seller_ids'`)).rows[0]).toEqual({ type: "text[]" });
   await originalUnchanged();
 });
 for (const [name, mutation, message] of [
   ["missing base column", "ALTER TABLE sellers DROP COLUMN home_locker_ids", "Base schema mismatch"],
   ["wrong base type", "ALTER TABLE orders ALTER COLUMN items TYPE text USING items::text", "Base schema mismatch"],
+  ["non-production UUID seller array", "ALTER TABLE orders ALTER COLUMN seller_ids TYPE uuid[] USING seller_ids::uuid[]", "Base schema mismatch"],
+  ["scalar seller IDs", "ALTER TABLE orders ALTER COLUMN seller_ids TYPE text USING array_to_string(seller_ids,',')", "Base schema mismatch"],
+  ["numeric seller array", "ALTER TABLE orders ALTER COLUMN seller_ids TYPE integer[] USING ARRAY[1]", "Base schema mismatch"],
   ["missing application role", "DROP ROLE service_role", "Missing required application roles"],
   ["RLS disabled", "ALTER TABLE orders DISABLE ROW LEVEL SECURITY", "Existing orders RLS"],
   ["missing permissive read policy", "DROP POLICY fixture_read ON orders", "Existing orders RLS"],
@@ -90,6 +107,7 @@ for (const [name, mutation, message] of [
   ["browser schema CREATE", "GRANT CREATE ON SCHEMA public TO anon", "Browser roles must not CREATE"],
 ]) test(`preflight refuses ${name} before persistent installation`, async () => {
   await db.exec(mutation);
+  expect((await preflightReady()).ready).toBe(false);
   await reject(authorize(install), message);
   await uninstalled();
 });
