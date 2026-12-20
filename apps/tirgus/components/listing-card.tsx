@@ -11,8 +11,10 @@ import { useCart } from "@/lib/cart-context";
 import { useStorageTypes } from "@/lib/storage-types-context";
 import { publicProductImage } from "@/lib/product-image";
 import { cartIdentity } from "@/lib/cart-identity";
+import { DeliveryAverage } from "@/components/delivery-average";
+import type { PublicDeliveryAverage } from "@/lib/tracking-public";
 
-export function ListingCard({ listing }: { listing: Listing }) {
+export function ListingCard({ listing }: { listing: Listing & { deliveryAverage?: PublicDeliveryAverage } }) {
   const expressAvailable = listing.express_delivery === true;
   const storageTypes = useStorageTypes();
   const rawStorageType = getStorageType({ ...listing, storageType: listing.storageType ?? storageTypes[listing.id] });
@@ -93,6 +95,8 @@ export function ListingCard({ listing }: { listing: Listing }) {
             </div>
           )}
         </Link>
+
+        <DeliveryAverage average={listing.deliveryAverage} />
 
         {/* Variant selector */}
         {hasVariants && variants.length > 1 && (

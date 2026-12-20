@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, Package, ChevronDown, ChevronUp, MapPin, CreditCard } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { formatPrice } from "@/lib/utils";
+import { TrackingEntryLink } from "@/components/order-tracking";
 
 type Order = {
   id: string;
@@ -23,7 +24,7 @@ const statusMap: Record<string, { label: string; cls: string }> = {
   pending:    { label: "Gaida apmaksu", cls: "bg-amber-100 text-amber-700" },
   paid:       { label: "Apmaksāts",     cls: "bg-blue-100 text-blue-700" },
   processing: { label: "Apstrādē",      cls: "bg-indigo-100 text-indigo-700" },
-  shipped:    { label: "pārtikas pakomātā",      cls: "bg-purple-100 text-purple-700" },
+  shipped:    { label: "Nodots piegādei",      cls: "bg-purple-100 text-purple-700" },
   delivered:  { label: "Saņemts",       cls: "bg-green-100 text-green-700" },
   cancelled:  { label: "Atcelts",       cls: "bg-red-100 text-red-600" },
 };
@@ -158,6 +159,7 @@ export function BuyerOrders() {
 
                   {isOpen && (
                     <div className="border-t border-gray-100 bg-gray-50 px-5 py-4">
+                      <TrackingEntryLink orderNumber={order.order_number} />
                       <div>
                         <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Produkti</p>
                         <ul className="mt-2 space-y-1">

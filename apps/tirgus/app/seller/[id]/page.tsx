@@ -9,6 +9,7 @@ import { fetchDbSellerProfile } from "@/lib/db-listings";
 import { SellerProducts } from "@/components/seller-products";
 import { FollowSellerButton } from "@/components/follow-seller-button";
 import { normalizeUrl } from "@/lib/utils";
+import { DeliveryAverage } from "@/components/delivery-average";
 
 export const dynamicParams = true;
 export const revalidate = 60;
@@ -158,6 +159,7 @@ export default async function SellerPage({ params }: { params: Promise<{ id: str
 
           <div className="grid gap-10 lg:grid-cols-5">
             <div className="space-y-8 lg:col-span-2">
+              <DeliveryAverage average={seller.deliveryAverage} />
               {meta?.quote && (
                 <div className="relative rounded-2xl bg-[#192635] px-6 py-5 text-white overflow-hidden">
                   <div className="absolute -top-2 -left-1 opacity-20"><Quote size={64} /></div>

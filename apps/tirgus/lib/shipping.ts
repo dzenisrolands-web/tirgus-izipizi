@@ -39,6 +39,7 @@ export type LabelData = {
   lockerCode?: string;
   // Meta
   createdAt: string;
+  trackingHint?: string;
 };
 
 /** Generate shipment number: IZI-YYYYMMDD-XXXX */

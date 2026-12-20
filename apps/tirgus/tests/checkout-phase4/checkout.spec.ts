@@ -571,10 +571,10 @@ test("payment configuration is validated before insert; insert errors return503 
   expect(response.headers.get("set-cookie")).toBeNull();
 });
 test("phase2 payment/access and promo redemption source remains byte-compatible", () => {
-  const original = (file: string) => execFileSync("git", ["show", `${contractBase}:apps/tirgus/${file}`], { cwd: app, encoding: "utf8" });
+  const original = (file: string) => execFileSync("git", ["show", `${contractBase}:apps/tirgus/${file}`], { cwd: app, encoding: "utf8" }).replace(/\r\n/g, "\n");
   for (const file of ["lib/paysera.ts", "lib/order-access.ts", "app/api/webhooks/paysera/route.ts",
     "app/api/checkout/retry-payment/route.ts", "app/api/checkout/confirm-arrival/route.ts",
-    "lib/checkout-contract.ts", "lib/cart-identity.ts"]) expect(readFileSync(resolve(app, file), "utf8"), file).toBe(original(file));
+    "lib/checkout-contract.ts", "lib/cart-identity.ts"]) expect(readFileSync(resolve(app, file), "utf8").replace(/\r\n/g, "\n"), file).toBe(original(file));
   const redemption = (text: string) => text.slice(text.indexOf("export async function redeemPromoCode"));
-  expect(redemption(readFileSync(resolve(app, "lib/promo.ts"), "utf8"))).toBe(redemption(original("lib/promo.ts")));
+  expect(redemption(readFileSync(resolve(app, "lib/promo.ts"), "utf8").replace(/\r\n/g, "\n"))).toBe(redemption(original("lib/promo.ts")));
 });

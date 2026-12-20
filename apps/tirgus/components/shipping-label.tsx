@@ -130,7 +130,7 @@ export function ShippingLabel({ label, onClose }: { label: LabelData; onClose: (
                   <div style={{ fontSize: "10px", color: "#8696a0" }}>
                     {new Date(label.createdAt).toLocaleDateString("lv-LV", { day: "numeric", month: "short", year: "numeric" })}
                   </div>
-                  <div style={{ fontSize: "9px", color: "#8696a0", marginTop: "4px" }}>Skenē QR lai izsekotu sūtījumu</div>
+                  <div style={{ fontSize: "9px", color: "#8696a0", marginTop: "4px" }}>{label.trackingHint ?? "Skenē QR lai izsekotu sūtījumu"}</div>
                 </div>
               </div>
             </div>

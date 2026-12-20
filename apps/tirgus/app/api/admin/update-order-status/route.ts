@@ -3,6 +3,7 @@ import { assertSuperAdmin } from "@/lib/admin-auth";
 import { notifySellersNewOrder, notifyBuyerOrderStatus } from "@/lib/order-notifications";
 import { sendAllOrderEmails, sendEmail, brandedEmailLayout } from "@/lib/email";
 import { loadAndRender } from "@/lib/email-templates";
+import { isTrackedOrder } from "@/lib/order-tracking-server";
 
 const PAID_FLOW_STATUSES = new Set(["paid", "processing", "shipped", "delivered"]);
 
@@ -24,6 +25,9 @@ export async function POST(req: Request) {
   }
 
   // Fetch current order
+  if (await isTrackedOrder(orderId, supabase)) {
+    return NextResponse.json({ error: "Šī pasūtījuma izpildi pārvalda piegāžu plāns. Maksājuma pārbaude ir atsevišķa darbība." }, { status: 409 });
+  }
   const { data: order } = await supabase
     .from("orders")
     .select("id, status, payment_status, paid_at")

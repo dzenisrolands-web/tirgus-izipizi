@@ -7,6 +7,7 @@ import { SIZES, type LabelData, type ShipmentSize } from "@/lib/shipping";
 import { supabase } from "@/lib/supabase";
 import { orderSellerIds } from "@/lib/security-api";
 import { formatPrice } from "@/lib/utils";
+import { TrackingEntryLink } from "@/components/order-tracking";
 import { COMMISSION_RATE, COURIER_FEE, commissionForPrice } from "@/lib/commission";
 
 type Order = {
@@ -165,6 +166,7 @@ export default function DashboardPasutijumiPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-10">
       <div className="mb-6">
+        <TrackingEntryLink />
         <h1 className="text-2xl font-extrabold text-gray-900">Pasūtījumi</h1>
         <p className="mt-0.5 text-sm text-gray-500">{orders.length} kopā</p>
       </div>

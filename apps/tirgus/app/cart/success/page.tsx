@@ -8,6 +8,7 @@ import confetti from "canvas-confetti";
 import { useCart } from "@/lib/cart-context";
 import { formatPrice } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
+import { TrackingEntryLink } from "@/components/order-tracking";
 
 type OrderItem = { id?: string; cart_item_id?: string; title?: string; price?: number; quantity?: number; unit?: string };
 
@@ -269,6 +270,7 @@ function CartSuccessContent() {
         </div>
       )}
 
+      <div className="mt-6"><TrackingEntryLink orderNumber={order.order_number} /></div>
       <div className="mt-6 rounded-2xl bg-gray-50 p-5">
         <p className="mb-4 text-xs font-bold uppercase tracking-wider text-gray-400">Kas notiek tālāk?</p>
         <div className="space-y-4">
@@ -293,7 +295,7 @@ function CartSuccessContent() {
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <Link href="/catalog" className="btn-primary flex-1 py-3 text-center">Turpināt iepirkties</Link>
-        <Link href="/dashboard/pasutijumi" className="flex-1 rounded-2xl border border-gray-200 py-3 text-center text-sm font-semibold text-gray-700 hover:bg-gray-50">
+        <Link href="/profils/pasutijumi" className="flex-1 rounded-2xl border border-gray-200 py-3 text-center text-sm font-semibold text-gray-700 hover:bg-gray-50">
           Skatīt pasūtījumus
         </Link>
       </div>

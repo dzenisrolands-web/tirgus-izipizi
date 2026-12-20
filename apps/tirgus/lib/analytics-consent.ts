@@ -2,6 +2,9 @@ import { hasConsent, subscribeConsent } from "./cookie-consent";
 
 export const GA_MEASUREMENT_ID = "G-VD3DEWCQ5Q";
 const GA_SCRIPT_ID = "consented-google-analytics";
+function privateTrackingPage() {
+  return typeof window !== "undefined" && /^\/pasutijums(?:\/|$)/.test(window.location?.pathname ?? "");
+}
 type AnalyticsWindow = Window & {
   dataLayer?: unknown[];
   gtag?: (...args: unknown[]) => void;
@@ -23,7 +26,7 @@ function queueGoogleCommand(...args: unknown[]) {
 /** Called synchronously on every decision, not only after React unmounts. */
 export function syncAnalyticsConsent() {
   const target = googleWindow();
-  const enabled = hasConsent("analytics");
+  const enabled = hasConsent("analytics") && !privateTrackingPage();
   target[`ga-disable-${GA_MEASUREMENT_ID}`] = !enabled;
   if (!enabled) {
     if (target.dataLayer) queueGoogleCommand("consent", "update", {
@@ -34,7 +37,7 @@ export function syncAnalyticsConsent() {
   }
   if (!target.gtag) {
     target.gtag = (...args) => {
-      if (hasConsent("analytics")) queueGoogleCommand(...args);
+      if (hasConsent("analytics") && !privateTrackingPage()) queueGoogleCommand(...args);
     };
     queueGoogleCommand("consent", "default", {
       analytics_storage: "granted", ad_storage: "denied",
@@ -61,7 +64,7 @@ export function observeAnalyticsConsent(): () => void {
 
 /** This is also used by SDK beforeSend hooks after the SDK has been loaded. */
 export function consentedAnalyticsEvent<T>(event: T): T | null {
-  return hasConsent("analytics") ? event : null;
+  return hasConsent("analytics") && !privateTrackingPage() ? event : null;
 }
 
 /** One tracker instance per consent-enabled mount; grant tracks current path. */
@@ -70,7 +73,7 @@ export function createPageviewSender() {
   return (path: string) => {
     if (!hasConsent("analytics") || path === lastPath) return;
     lastPath = path;
-    if (/^\/(?:admin|dashboard)(?:\/|$)/.test(path)) return;
+    if (/^\/(?:admin|dashboard|pasutijums)(?:\/|$)/.test(path)) return;
     syncAnalyticsConsent();
     googleWindow().gtag?.("event", "page_view", { page_path: path });
     if (!hasConsent("analytics")) return;
