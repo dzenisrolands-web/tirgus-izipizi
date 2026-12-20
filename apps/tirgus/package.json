@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "tracking:sql": "node ../../supabase/deployments/order-tracking/generate.mjs",
+    "tracking:sql:check": "node ../../supabase/deployments/order-tracking/generate.mjs --check",
     "test:tracking": "playwright test --config=playwright.tracking.config.ts",
     "test:tracking:ui": "playwright test --config=playwright.tracking-ui.config.ts",
     "dev": "next dev",
