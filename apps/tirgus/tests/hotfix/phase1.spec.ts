@@ -142,10 +142,10 @@ test("all three promo cards are gated and stale closed-locker drafts are rejecte
   }
 });
 
-test("pricing release preserves historical data, invoices, operator, commission and schema boundary", () => {
-  // Payment behavior is covered by the security-payment suite rather than frozen source bytes.
-  for (const path of ["lib/invoice/generate.ts", "lib/operator-info.ts",
-    "lib/utils.ts", "lib/mock-data.ts", "lib/commission.ts"]) {
+test("pricing release preserves historical operator, public data and schema boundary", () => {
+  // Payment and finance behavior have dedicated regression suites; freezing
+  // their source would prevent the reviewed finance port.
+  for (const path of ["lib/operator-info.ts", "lib/utils.ts", "lib/mock-data.ts"]) {
     const original = execFileSync("git", ["show", `aa88b6575a4146e630bf24f40af5683825675305:apps/tirgus/${path}`],
       { cwd: app, encoding: "utf8" });
     expect(source(path).replace(/\r\n/g, "\n"), path).toBe(original.replace(/\r\n/g, "\n"));

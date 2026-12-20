@@ -141,6 +141,41 @@ npm run tracking:rehearsal --workspace apps/tirgus -- stop
 
 `stop` saglabā lokālo datu sējumu; tas nav atiestatīšanas vai dzēšanas rīks.
 
+#### Finanšu, pasūtījumu un paziņojumu izolētā pārbaude
+
+Pārbaudes var palaist arī bez Docker un Supabase testa projekta:
+
+```powershell
+npm run verify:orders --workspace apps/tirgus
+```
+
+Komanda apvieno finanšu regresijas, izsekošanas testus un savienotu
+pasūtījuma/paziņojumu scenāriju. Tiek izmantota tikai sintētiska PGlite datubāze,
+fiktīva konfigurācija un aizvietoti e-pasta, push un SMS sūtītāji. Negaidītiem
+`fetch` pieprasījumiem vajadzīga skaidri definēta testa atbilde; produkcijas
+pieejas dati netiek ielādēti no `.env` failiem. Netiek veikts īsts maksājums,
+Supabase migrācija vai paziņojumu nosūtīšana.
+
+Savienotie scenāriji pārbauda dažādas PVN likmes un variantus, finanšu summu
+saglabāšanos no pasūtījuma līdz saņemšanai, vairāku ražotāju daļēju gatavību,
+PIN redzamību, saņēmējus, atgādinājumu deduplikāciju, atkārtotus mēģinājumus un
+manuālas pārskatīšanas gadījumus. Apmaksa tiek simulēta datubāzē, nevis veikta
+bankā. Pakalpojuma pieņemšana testā nav pierādījums reālai piegādei vai saņemšanai.
+
+Rezultātu JSON: `apps/tirgus/test-results/order-verification/results.json`;
+tas ir ignorēts testa artefakts, nevis apliecinājums produkcijas gatavībai.
+Atsevišķi finanšu testi: `npm run test:finance --workspace apps/tirgus`.
+GitHub Actions definīcija `.github/workflows/order-verification.yml` palaiž šīs
+pārbaudes attiecīgos PR, izmaiņām `main` vai manuāli. Tā neizmanto produkcijas
+atslēgas, neprasa repozitorija secrets un neveic izvietošanu vai DB aktivizāciju.
+
+Atgādinājumu SQL labojums ir atsevišķā migrācijā
+`supabase/migrations/202612200001_order_tracking_reminders.sql`; sākotnējā
+izsekošanas migrācija netiek pārrakstīta. `tracking-deploy-v3` instalators
+vienā transakcijā iekļauj abus avotus un verificē gala funkciju definīcijas.
+Tas ir pirmās instalācijas komplekts: esošas instalācijas atjauninājumam vajag
+atsevišķi pārskatītu pāreju, un pirmās instalācijas skriptu atkārtoti nepalaist.
+
 #### Pirms produkcijas aktivizācijas
 
 - Pārbaudīt aktuālu rezerves kopiju un tās atjaunošanas iespēju atsevišķā vidē;

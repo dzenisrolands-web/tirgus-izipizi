@@ -38,6 +38,7 @@ test.beforeAll(async () => {
       ('${sellerB}','${userB}','B','B',ARRAY['salaspils']);
   `);
   await db.exec(readFileSync(resolve(__dirname, "../../../../supabase/migrations/202612170001_order_tracking.sql"), "utf8"));
+  await db.exec(readFileSync(resolve(__dirname, "../../../../supabase/migrations/202612200001_order_tracking_reminders.sql"), "utf8"));
 });
 test.afterAll(async () => { await db?.close(); });
 test.beforeEach(async () => {

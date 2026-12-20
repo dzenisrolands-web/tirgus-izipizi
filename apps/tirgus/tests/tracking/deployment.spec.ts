@@ -87,7 +87,7 @@ test("installation verifies inside its transaction, preserves old orders, and su
   await db.exec(verify);
   expect((await db.query("SELECT count(*)::int AS count FROM order_tracking_orders")).rows[0]).toEqual({ count: 0 });
   expect((await db.query("SELECT installer_version FROM order_tracking_deploy.installation")).rows[0])
-    .toEqual({ installer_version: "tracking-deploy-v2" });
+    .toEqual({ installer_version: "tracking-deploy-v3" });
   expect((await db.query(`SELECT format_type(atttypid,atttypmod) AS type FROM pg_attribute
     WHERE attrelid='orders'::regclass AND attname='seller_ids'`)).rows[0]).toEqual({ type: "text[]" });
   await originalUnchanged();

@@ -3,13 +3,13 @@ import type { CanonicalCartItem, CheckoutIssue, CheckoutItemReference } from "./
 import { canonicalCartId } from "./cart-identity";
 import { publicProductImage } from "./product-image";
 import { getStorageType } from "./utils";
-import { COMMISSION_RATE } from "./commission";
+import { commissionSnapshot, DEFAULT_PRODUCT_VAT } from "./commission";
 
 export const MAX_CHECKOUT_ITEMS = 100;
 export const MAX_CHECKOUT_QUANTITY = 999;
 const PAGE_SIZE = 200;
 const MAX_CATALOG_ROWS = 5000;
-const LISTING_COLUMNS = "id, slug, title, price, quantity, unit, image_url, seller_id, status, variants, category, storage_type, courier_delivery, express_delivery";
+const LISTING_COLUMNS = "id, slug, title, price, quantity, unit, image_url, seller_id, status, variants, category, storage_type, courier_delivery, express_delivery, vat_rate";
 
 export class CheckoutError extends Error {
   constructor(
@@ -29,6 +29,7 @@ export type CheckoutListing = {
   image_url?: string | null; seller_id: string | null; status: string; variants: unknown;
   category?: string | null; storage_type?: string | null;
   courier_delivery?: boolean | null; express_delivery?: boolean | null;
+  vat_rate?: number | null;
 };
 type Variant = { id: string; title: string; price: number; quantity: number };
 type Candidate = { listing: CheckoutListing; variant: Variant | null; invalid?: boolean; needsVariant?: boolean };
@@ -172,6 +173,10 @@ export function normalizeCheckoutItems(references: CheckoutItemReference[], list
     let unitCents: number;
     try { priceCents(listing.price); unitCents = priceCents(variant ? variant.price : listing.price); }
     catch { fail("INVALID_PRICE", "Preces cena ir mainījusies vai nav pieejama."); continue; }
+    const vatRate = listing.vat_rate ?? DEFAULT_PRODUCT_VAT;
+    if (![0, 5, 12, 21].includes(vatRate)) {
+      fail("INVALID_VAT", "Preces PVN likmi nevar apstiprināt."); continue;
+    }
     const availableQuantity = variant ? variant.quantity : listing.quantity;
     if (!Number.isSafeInteger(availableQuantity) || availableQuantity < 0) {
       fail("INVALID_STOCK", "Preces atlikumu nevar apstiprināt."); continue;
@@ -185,7 +190,7 @@ export function normalizeCheckoutItems(references: CheckoutItemReference[], list
     resolved.set(id, {
       id, listingId: listing.id, variantId: variant?.id ?? null,
       title: variant ? `${listing.title} — ${variant.title}` : listing.title,
-      price: unitCents / 100, unitCents, quantity, availableQuantity,
+      price: unitCents / 100, unitCents, vatRate, quantity, availableQuantity,
       unit: variant ? "gab." : listing.unit || "gab.", image: publicProductImage(listing.image_url),
       sellerId: listing.seller_id, sellerName: "",
       storageType: getStorageType({ category: listing.category ?? "", storageType: listing.storage_type ?? undefined }),
@@ -204,7 +209,8 @@ export function orderItemSnapshot(item: CanonicalCartItem) {
     id: item.listingId, listing_id: item.listingId, variant_id: item.variantId, cart_item_id: item.id,
     title: item.title, price: item.price, quantity: item.quantity, unit: item.unit, image: item.image,
     seller_id: item.sellerId, sellerId: item.sellerId, sellerName: item.sellerName,
-    commission_rate: COMMISSION_RATE, storage_type: item.storageType, category: item.category,
+    ...commissionSnapshot(item.price, item.quantity, item.vatRate ?? DEFAULT_PRODUCT_VAT),
+    storage_type: item.storageType, category: item.category,
     courier_delivery: item.courier_delivery, express_delivery: item.express_delivery,
   };
 }

@@ -7,6 +7,11 @@ import { trackingMeta } from "./order-tracking-server";
 import { trackingTime } from "./order-tracking-model";
 
 type Job = { id: string; event_id: string; audience: string; channel: "email" | "push" | "sms"; claim_token: string };
+export type TrackingNotificationSenders = {
+  email: typeof sendEmail;
+  push: typeof sendPushToSubscriptions;
+  sms: typeof sendSms;
+};
 const escape = (s: string) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const messages: Record<string, string> = {
   created: "Pasūtījums saņemts — seko tā statusam", paid: "Pasūtījums apmaksāts",
@@ -22,7 +27,10 @@ const messages: Record<string, string> = {
   seller_reminder: "Pasūtījuma daļa gaida tavu apstiprinājumu", late: "Solītais piegādes laiks ir pagājis",
   collection_due: "Tuvojas vai beidzies saņemšanas termiņš", link_requested: "Tava pasūtījuma statusa saite",
 };
-export async function processTrackingNotifications(db: SupabaseClient, limit = 20) {
+export async function processTrackingNotifications(
+  db: SupabaseClient, limit = 20,
+  senders: TrackingNotificationSenders = { email: sendEmail, push: sendPushToSubscriptions, sms: sendSms },
+) {
   if (!trackingSchemaReady() || process.env.ORDER_TRACKING_NOTIFICATIONS_ENABLED !== "true") return { enabled: false, processed: 0 };
   const reminder = await db.rpc("order_tracking_reminders");
   if (reminder.error) throw new Error("Tracking reminder scheduling failed");
@@ -45,15 +53,26 @@ export async function processTrackingNotifications(db: SupabaseClient, limit = 2
       const meta = await trackingMeta(db, order.id);
       if (!meta) throw new Error("Metadata unavailable");
       const controlledTestEmail = process.env.ORDER_TRACKING_TEST_EMAILS === "true" && job.channel === "email";
-      if (meta.is_test && !controlledTestEmail) {
+      if (order.payment_status !== "paid" && !["created", "link_requested"].includes(event.kind)) {
+        // Recheck current payment state before delivering a previously queued event.
+        result = "not_applicable";
+      } else if (meta.is_test && !controlledTestEmail) {
         // Real test deliveries require an explicit recipient allowlist.
         result = "not_applicable";
       } else {
         const shipmentRes = event.shipment_id ? await db.from("order_tracking_shipments")
-          .select("state, revision, seller_name, promised_ready_at, collect_by, locker_code, destination")
+          .select("state, revision, method, seller_name, confirmed_at, ready_at, promised_ready_at, collect_by, locker_code, locker_code_assigned_at, locker_code_assigned_by, destination")
           .eq("id", event.shipment_id).single() : null;
         if (shipmentRes?.error) throw new Error("Shipment unavailable");
         const shipment = shipmentRes?.data;
+        if (["ready", "collection_due"].includes(event.kind) && (!shipment
+          || shipment.method !== "locker" || !shipment.locker_code || !shipment.locker_code_assigned_by
+          || !Number.isFinite(Date.parse(shipment.confirmed_at))
+          || !Number.isFinite(Date.parse(shipment.ready_at))
+          || !Number.isFinite(Date.parse(shipment.locker_code_assigned_at))
+          || !Number.isFinite(Date.parse(shipment.collect_by)))) {
+          throw new Error("Pickup metadata requires operator review");
+        }
         let stale = !!shipment && (
           (["confirm","promise","handover","late"].includes(event.kind) && ["ready","collected","cancelled"].includes(shipment.state))
           || (["ready","collection_due"].includes(event.kind) && shipment.state !== "ready")
@@ -100,7 +119,7 @@ export async function processTrackingNotifications(db: SupabaseClient, limit = 2
               const promise = shipment?.promised_ready_at ? `<p>Solīts gatavs: ${escape(trackingTime(shipment.promised_ready_at))} (Rīgas laiks)</p>` : "";
               const destination = shipment?.destination?.locker_name ? `<p>Saņemšanas pakomāts: ${escape(shipment.destination.locker_name)}</p>` : "";
               const deadline = shipment?.state === "ready" ? `<p>Saņem līdz ${escape(trackingTime(shipment.collect_by))} (Rīgas laiks). Gaidot citas daļas, nepalaid garām šo termiņu.</p>` : "";
-              const response = await sendEmail({
+              const response = await senders.email({
                 to: email, subject: `${title} — ${order.order_number}`, idempotencyKey: `tracking/${job.id}`,
                 html: brandedEmailLayout(`<h1>${escape(title)}</h1><p>${escape(text)}</p>${promise}${destination}${deadline}<p><a href="${escape(link)}">Atvērt pasūtījuma statusu</a></p>`),
               });
@@ -115,7 +134,7 @@ export async function processTrackingNotifications(db: SupabaseClient, limit = 2
               if (!subs.data?.length) result = "not_applicable";
               else if (!process.env.VAPID_PRIVATE_KEY) result = "retry";
               else {
-                const sent = await sendPushToSubscriptions(subs.data, {
+                const sent = await senders.push(subs.data, {
                   title, body: text, tag: `order_tracking_${job.event_id}`,
                   url: job.audience === "buyer" ? `/pasutijums/${order.order_number}` : "/dashboard/piegades",
                 });
@@ -127,7 +146,7 @@ export async function processTrackingNotifications(db: SupabaseClient, limit = 2
             else if (!process.env.ESTERIA_API_KEY) result = "retry";
             else {
               const expired = Date.parse(shipment.collect_by) <= Date.now();
-              const sent = await sendSms(order.buyer_phone, expired
+              const sent = await senders.sms(order.buyer_phone, expired
                 ? `${order.order_number}. Sanemsanas termins beidzies. Pirms brauksanas sazinies ar tirgus@izipizi.lv.`
                 : `${order.order_number}. ${shipment.destination?.locker_name ?? ""}. PIN ${shipment.locker_code}. Sanem lidz ${trackingTime(shipment.collect_by)}.`);
               result = sent.ok ? "accepted" : "review";
