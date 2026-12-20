@@ -62,3 +62,102 @@ Cron uzdevumi definēti `apps/tirgus/vercel.json`.
 
 Viens Supabase projekts. Migrācijas `supabase/migrations/`, izpildāmas
 secīgi caur Supabase dashboard SQL editor.
+
+### Pasūtījumu izsekošana: infrastruktūra un migrācijas izmēģinājums
+
+**Stāvoklis pārbaudīts 2026-12-20:** PR #24 ir apvienots; instalators atbilst
+produkcijas `orders.seller_ids` tipam `text[]`. Produkcijas tikai-lasīšanas
+preflight atbildēja `ready: true`, `issues: []`. Izturēti 122 izolētie testi,
+typecheck un mainīto failu lint. Tas **neapliecina** migrācijas izmēģinājumu,
+rezerves kopijas atjaunošanu vai gatavību aktivizācijai. Produkcijas izsekošanas
+migrācija šī darba ietvaros nav piemērota, un funkcija nav ieslēgta.
+
+#### Atlikušie lokālās infrastruktūras priekšnosacījumi
+
+- BIOS/UEFI jāieslēdz aparatūras virtualizācija (Intel VT-x / AMD-V).
+  Pārbaudītajā datorā `VirtualizationFirmwareEnabled=false`; šo soli veic lietotājs,
+  saglabājot darbu pirms nepieciešamās pārstartēšanas.
+- Windows vidē jāieslēdz WSL un jāsagatavo WSL2 ar nepieciešamajiem Windows
+  komponentiem. Pārbaudes laikā WSL bija izslēgts. Sistēmas komponentu uzstādīšanai
+  var būt vajadzīgas administratora tiesības un pārstartēšana.
+- Jāuzstāda un jāpalaiž Docker Desktop ar Linux konteineru/WSL2 atbalstu un
+  Docker Compose v2. Pārbaudes laikā Docker/Podman nebija pieejams.
+- Docker kontekstam jābūt lokālam: rīks pieņem tikai `npipe://` vai `unix://`
+  galapunktu, nevis attālu Docker serveri. Sākotnējai PostgreSQL attēla lejupielādei
+  vajadzīgs internets un pietiekama brīvā vieta.
+- Shēmas eksportam vajadzīga autentificēta Supabase CLI piekļuve pārbaudītajam
+  avota projektam; šajā darbā izmantota CLI versija `3.7.0`. CLI shēmas eksportam
+  arī vajadzīgs Docker vai Podman. Atslēgas, paroles un shēmas eksportus nekomitēt.
+
+Mākoņa testa vide ir alternatīva tikai pēc atsevišķas izmaksu un izolācijas
+apstiprināšanas. Esošu rehearsal projektu ar datiem nedrīkst atiestatīt vai
+pārrakstīt tikai tā nosaukuma dēļ.
+
+#### Lokālās testa vides sagatavošana
+
+Konfigurācija: `supabase/deployments/order-tracking/rehearsal/`.
+Tā izmanto PostgreSQL 17.6 bez ārējā tīkla un publicētiem portiem; piekļuve DB
+notiek tikai caur `docker exec`. Lokālo paroli ģenerē palīgrīks, nevis produkcijas
+vides fails. Šī ir migrācijas DB vide, nevis pilna Supabase vai lietotnes E2E vide.
+
+No repozitorija saknes:
+
+```powershell
+npm run tracking:sql:check --workspace apps/tirgus
+npm run tracking:rehearsal:check --workspace apps/tirgus
+npm run tracking:rehearsal --workspace apps/tirgus -- start
+```
+
+Gatavības pārbaude atgriež kodu `2`, ja Docker/Compose vai lokālais konteksts nav
+pieejams. `start` izveido **tukšu bāzi**, nevis produkcijas shēmas kopiju.
+
+Pēc neatkarīgas avota projekta identitātes pārbaudes eksportēt tikai tā
+`public,auth` shēmas ar Supabase CLI `db dump --remote=... --schema public,auth --file ...`.
+Neizmantot `--data-only` vai klientu datu kopiju. Eksportu glabāt privātā vietā
+ārpus repozitorija un norādīt tā faktisko ceļu importa komandai:
+
+```powershell
+npm run tracking:rehearsal --workspace apps/tirgus -- restore "C:\private\tracking-schema-only.sql"
+npm run tracking:rehearsal --workspace apps/tirgus -- preflight
+```
+
+Imports ir atomisks un atsakās pārrakstīt esošas `public`/`auth` tabulas.
+Supabase pārvaldītās lomas, paplašinājumi un citas atkarības var prasīt papildu
+lokālu pielāgošanu. Importa kļūda nozīmē, ka vide vēl nav gatava. Pēc importa
+salīdzināt DB katalogu ar produkciju; tukšs bootstrap, veiksmīgs preflight vai no
+nepilnīgas migrāciju vēstures izveidots Supabase zars nav shēmas atbilstības pierādījums.
+
+Palīgrīks migrāciju **neinstalē**. Guardētie `install.sql`, `verify.sql` un
+`rollback-empty.sql` atrodas `supabase/deployments/order-tracking/`.
+Instalācijas/atcelšanas operatora kopijās jānorāda patiesi mērķa, rezerves kopijas,
+shēmas izmēģinājuma un autorizācijas apliecinājumi. Izmēģinājumu izpildīt tikai
+lokālajā DB: instalācija, verifikācija, kļūdu atomiskums un tukšas instalācijas
+atcelšana. Nepalaist visu vēsturisko migrāciju kopu akli: daļa shēmas agrāk
+mainīta manuāli, un failu vēsture var būt nepilnīga.
+
+```powershell
+npm run tracking:rehearsal --workspace apps/tirgus -- stop
+```
+
+`stop` saglabā lokālo datu sējumu; tas nav atiestatīšanas vai dzēšanas rīks.
+
+#### Pirms produkcijas aktivizācijas
+
+- Pārbaudīt aktuālu rezerves kopiju un tās atjaunošanas iespēju atsevišķā vidē;
+  shēmas eksports viens pats nav pilna datu rezerves kopija.
+- Pabeigt īstās shēmas kopijas migrācijas izmēģinājumu un kontrolētu pilnu
+  pasūtījuma scenāriju, arī vairāku ražotāju daļēju gatavību un PIN redzamību.
+- E-pastus, SMS, push un atgādinājumus pārbaudīt ar saskaņotiem testa kontaktiem,
+  pakalpojumu konfigurāciju un izmaksu robežām. Testa pasūtījumiem pašreizējais
+  sūtītājs īpaši atļauj tikai e-pastus uz atļauto saņēmēju sarakstu; SMS/push
+  izlaišana nav šo kanālu darbības apliecinājums. Pārbaudīt cron autorizāciju
+  (`CRON_SECRET`), kļūdu rindu un gaidošos paziņojumus pirms sūtīšanas ieslēgšanas.
+- Atsevišķi apstiprināt produkcijas migrāciju un Vercel konfigurācijas pāreju.
+  Vajadzīgs stabils `ORDER_TRACKING_SECRET` (vismaz 32 rakstzīmes), pareizs HTTPS
+  `NEXT_PUBLIC_SITE_URL` un pēc instalācijas `ORDER_TRACKING_SCHEMA_READY=true`.
+  Jaunu pasūtījumu uzņemšanu (`ORDER_TRACKING_ENABLED`) un paziņojumus
+  (`ORDER_TRACKING_NOTIFICATIONS_ENABLED`) ieslēgt atsevišķi pēc pārbaudēm;
+  konfigurācijas maiņām var būt vajadzīga pārizvietošana.
+- Apturot jaunu pasūtījumu uzņemšanu, jau izsekotajiem saglabāt shēmu,
+  `ORDER_TRACKING_SCHEMA_READY=true` un to pašu parakstīšanas atslēgu.
+  Pēc izsekošanas vēstures rašanās destruktīvu rollback neizmantot.
