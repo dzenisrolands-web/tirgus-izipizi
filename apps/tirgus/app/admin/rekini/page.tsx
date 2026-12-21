@@ -223,6 +223,7 @@ export default function AdminRekiniPage() {
           <p className="mt-0.5 text-sm text-gray-500">{invoices.length} kopā · ģenerējas automātiski 1. un 16. datumā</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Link href="/admin/rekini/parskatisana" className="btn-outline text-sm">Pārskatīt neizrakstītos</Link>
           <div className="relative">
             <CalendarDays size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
             <input
@@ -275,7 +276,7 @@ export default function AdminRekiniPage() {
             <p className="font-bold text-amber-900">Neizrakstītie rēķini ({missing.length})</p>
           </div>
           <p className="mb-3 text-xs text-amber-800">
-            Apmaksāti pārdevumi noslēgtos periodos, kuriem vēl nav rēķina. Ja ir iemesls — novērs to (rekvizīti / līgums), tad spied „Izrakstīt”.
+            Apmaksāti pārdevumi noslēgtos periodos, kuriem vēl nav rēķina. Atver pārskatīšanu, saglabā pamatotus labojumus un apstiprini tikai izvēlēto grupu vai noraidi to ar iemeslu.
           </p>
           <div className="space-y-2">
             {missing.map((m) => (
@@ -288,13 +289,10 @@ export default function AdminRekiniPage() {
                   {m.blocker && <p className="mt-0.5 text-xs font-semibold text-red-600">⚠ {m.blocker}</p>}
                 </div>
                 <Link href={`/admin/razotaji`} className="text-xs font-semibold text-gray-500 hover:text-gray-800">Ražotāji →</Link>
-                <button
-                  onClick={() => runGenerate(m.periodStart)}
-                  disabled={generating || !!m.blocker}
-                  title={m.blocker ?? "Izrakstīt rēķinus šim periodam"}
-                  className="rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-gray-700 disabled:opacity-40">
-                  Izrakstīt
-                </button>
+                <Link href={`/admin/rekini/parskatisana?period=${encodeURIComponent(m.periodStart)}`}
+                  className="rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-gray-700">
+                  Pārskatīt
+                </Link>
               </div>
             ))}
           </div>

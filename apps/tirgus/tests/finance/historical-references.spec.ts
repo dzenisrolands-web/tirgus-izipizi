@@ -50,6 +50,24 @@ async function scenario(items: ReturnType<typeof item>[], run: (fixture: {
     const url = new URL(input instanceof Request ? input.url : String(input));
     expect(url.origin).toBe("https://example.invalid");
     const table = url.pathname.split("/").pop()!;
+    if (table === "invoice_review_periods") return Response.json([]);
+    if (table === "invoice_review_snapshot") {
+      const sellers = await sql.query("SELECT * FROM sellers");
+      const listings = await sql.query("SELECT * FROM listings");
+      return Response.json({
+        sourceVersion: "fixture-source", revision: 0, edits: [], holds: [], audit: [],
+        source: { orders: [{ id: orderId, order_number: "TRG-FIXTURE", paid_at: "2026-12-10T12:00:00Z", items }],
+          sellers: sellers.rows, listings: listings.rows, invoices: [] },
+      });
+    }
+    if (table === "invoice_review_mutate") {
+      const body = JSON.parse(String(init?.body));
+      await sql.query("SELECT $1::uuid", [body.p_invoice.seller_id]);
+      counts.numbering++;
+      invoices.push(body.p_invoice);
+      lines.push(...body.p_lines);
+      return Response.json({ invoiceId, invoiceNumber: "FIXTURE-0001" });
+    }
     if (table === "orders") {
       if (Number(url.searchParams.get("offset") ?? 0) > 0) return Response.json([]);
       return Response.json([{ id: orderId, order_number: "TRG-FIXTURE", paid_at: "2026-12-10T12:00:00Z",

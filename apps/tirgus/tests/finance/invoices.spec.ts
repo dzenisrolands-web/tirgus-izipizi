@@ -54,6 +54,22 @@ function fixture(options: {
   const lines: Record<string, unknown>[] = [];
   const handler: Handler = (url, init) => {
     const table = url.pathname.split("/").pop();
+    if (table === "invoice_review_periods") return Response.json([]);
+    if (table === "invoice_review_snapshot") {
+      if (options.fail) return dbError();
+      return Response.json({
+        sourceVersion: "fixture-source", revision: 0, edits: [], holds: [], audit: [],
+        source: { orders: options.orders ?? [order()], sellers: [{ ...seller(), ...options.seller }],
+          listings: [{ id: listingId, vat_rate: 5 }],
+          invoices: (options.invoices ?? []).map(invoice => ({ ...invoice, order_ids: [orderId] })) },
+      });
+    }
+    if (table === "invoice_review_mutate") {
+      const body = JSON.parse(String(init.body));
+      invoices.push(body.p_invoice);
+      lines.push(...body.p_lines);
+      return Response.json({ invoiceId, invoiceNumber: "TIR-2026-0001" });
+    }
     if (table === options.fail) return dbError();
     const method = init.method ?? "GET";
     if (table === "orders") {
@@ -154,7 +170,7 @@ for (const [change, text] of [
   test(`readiness explains seller blocker ${Object.keys(change)[0]}`, async () => {
     const db = fixture({ seller: change });
     await backend(db.handler, async () => {
-      expect((await findMissingInvoices(client(), now))[0].blocker).toContain(text);
+      expect((await findMissingInvoices(client(), now))[0].blocker?.toLowerCase()).toContain(text.toLowerCase());
       expect((await generateInvoicesForPeriod(period)).generated).toEqual([]);
       expect(db.invoices).toEqual([]);
     });
@@ -172,8 +188,8 @@ for (const table of ["orders", "invoices", "sellers", "listings"]) {
     delete (legacy.items[0] as Partial<ReturnType<typeof item>>).vat_rate;
     const db = fixture({ fail: table, orders: [legacy] });
     await backend(db.handler, async () => {
-      await expect(findMissingInvoices(client(), now)).rejects.toMatchObject({ code: "XX000" });
-      await expect(generateInvoicesForPeriod(period)).rejects.toMatchObject({ code: "XX000" });
+      await expect(findMissingInvoices(client(), now)).rejects.toMatchObject(table === "orders" ? { code: "XX000" } : { status: 503 });
+      await expect(generateInvoicesForPeriod(period)).rejects.toMatchObject({ status: 503 });
       expect(db.invoices).toEqual([]);
     });
   });
