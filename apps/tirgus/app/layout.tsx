@@ -17,6 +17,7 @@ import { ConsentedAnalytics } from "@/components/consented-analytics";
 import { EmailSubscribeBanner } from "@/components/email-subscribe-banner";
 import { operatorInfo, siteFooterLine } from "@/lib/operator-info";
 import { PublicChrome } from "@/components/public-chrome";
+import { PartnerInvitation } from "@/components/partner-invitation";
 
 const inter = Inter({
   subsets: ["latin", "latin-ext"],
@@ -174,6 +175,7 @@ export default function RootLayout({
         <PublicChrome>
         <CookieConsent />
         <EmailSubscribeBanner />
+        <PartnerInvitation placement="home" />
         <footer className="mt-20 border-t border-gray-100 bg-gray-50">
           <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
             <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
@@ -203,6 +205,7 @@ export default function RootLayout({
                   <li><a href="/how-it-works" className="text-sm text-gray-600 hover:text-brand-600">Kā tas strādā</a></li>
                   <li><a href="/piegade" className="text-sm text-gray-600 hover:text-brand-600">Piegāde un cenas</a></li>
                   <li><a href="/contact" className="text-sm text-gray-600 hover:text-brand-600">Kontakti</a></li>
+                  <PartnerInvitation placement="footer" />
                   <li><a href="https://izipizi.lv" target="_blank" rel="noopener" className="text-sm text-gray-600 hover:text-brand-600">izipizi.lv</a></li>
                 </ul>
               </div>

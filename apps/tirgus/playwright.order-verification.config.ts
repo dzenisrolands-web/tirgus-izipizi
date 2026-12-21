@@ -21,6 +21,7 @@ export default defineConfig({
   testMatch: [
     "**/finance/*.spec.ts", "**/tracking/*.spec.ts", "**/tracking/*.spec.tsx",
     "**/order-verification/*.spec.ts",
+    "**/partners/*.spec.ts", "**/partners/*.spec.tsx",
   ],
   workers: 1, fullyParallel: false, forbidOnly: true, retries: 0,
   reporter: [["list"], ["json", { outputFile: "test-results/order-verification/results.json" }]],

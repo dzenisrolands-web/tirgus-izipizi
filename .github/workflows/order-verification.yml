@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "apps/tirgus/**"
+      - "apps/kabinets/**"
+      - "turbo.json"
       - "supabase/migrations/**"
       - "supabase/deployments/order-tracking/**"
       - "supabase/deployments/invoice-reviews/**"
@@ -14,6 +16,8 @@ on:
     branches: [main]
     paths:
       - "apps/tirgus/**"
+      - "apps/kabinets/**"
+      - "turbo.json"
       - "supabase/migrations/**"
       - "supabase/deployments/order-tracking/**"
       - "supabase/deployments/invoice-reviews/**"
@@ -55,11 +59,18 @@ jobs:
       - name: Typecheck
         run: npm run typecheck --workspace apps/tirgus
       - name: Build and verify statistics HTML and RSC privacy
-        run: npm run verify:statistics-ui --workspace apps/tirgus
+        run: npm run verify:statistics-ui --workspace apps/tirgus -- --partners-preview
       - name: Install isolated UI test browser
         run: npm exec --workspace apps/tirgus -- playwright install --with-deps chromium
       - name: Verify mocked invoice review UI
         run: npm run verify:invoice-review-ui --workspace apps/tirgus
+      - name: Build and verify cabinet and marketplace partner entry
+        run: npm run verify:partner-entry-ui --workspace apps/tirgus -- --build-cabinet
+      - name: Validate cabinet hosting manifest and types
+        run: |
+          npm run check:hosting --workspace @izipizi/kabinets
+          npm run typecheck --workspace @izipizi/kabinets
+          npm run lint --workspace @izipizi/kabinets
       - name: Lint verification and core finance code
         run: >-
           npm exec --workspace apps/tirgus -- eslint
@@ -78,6 +89,7 @@ jobs:
           'app/admin/rekini/[id]/page.tsx' 'app/dashboard/rekini/[id]/page.tsx'
           scripts/verify-statistics-privacy.mjs
           scripts/verify-invoice-review-ui.mjs tests/fixtures/invoice-review-db.ts
+          scripts/verify-partner-entry-ui.mjs components/partner-invitation.tsx lib/partner-invitation.ts tests/partners
           tests/finance tests/order-verification
           playwright.finance.config.ts playwright.order-verification.config.ts
           --max-warnings 0

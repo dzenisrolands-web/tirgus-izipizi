@@ -1,0 +1,12 @@
+{
+  "projectName": "izipizi-kabinets",
+  "repository": "dzenisrolands-web/tirgus-izipizi",
+  "rootDirectory": "apps/kabinets",
+  "productionBranch": "main",
+  "framework": "nextjs",
+  "nodeVersion": "24.x",
+  "domain": "kabinets.izipizi.lv",
+  "purpose": "prelaunch-partner-entry",
+  "activationRequires": ["reviewed-partner-schema", "verified-server-auth", "partner-isolation-tests"],
+  "dnsPolicy": "Use the exact record supplied by Vercel for this domain; do not change apex or www records or nameservers."
+}

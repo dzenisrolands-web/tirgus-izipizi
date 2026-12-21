@@ -26,6 +26,7 @@ Object.assign(env, {
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "nonfunctional-privacy-public",
   SUPABASE_SECRET_KEY: "nonfunctional-privacy-service",
   NEXT_PUBLIC_SITE_URL: "https://example.invalid",
+  NEXT_PUBLIC_PARTNERS_PAGE_ENABLED: process.argv.includes("--partners-preview") ? "true" : "false",
   PAYSERA_MODE: "test", PAYSERA_PROJECT_ID: "123456",
   PAYSERA_SIGN_PASSWORD: "nonfunctional-privacy-signing",
   ORDER_TRACKING_ENABLED: "false", ORDER_TRACKING_SCHEMA_READY: "false",
