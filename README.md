@@ -179,8 +179,23 @@ Rezultātu JSON: `apps/tirgus/test-results/order-verification/results.json`;
 tas ir ignorēts testa artefakts, nevis apliecinājums produkcijas gatavībai.
 Atsevišķi finanšu testi: `npm run test:finance --workspace apps/tirgus`.
 Statistikas privātie dati tiek ielādēti tikai caur `/api/admin/statistics`,
-serverī pārbaudot Bearer sesiju un `app_metadata.is_super_admin`. Lapas
-`/admin/statistika` sākotnējais HTML/RSC ir tikai tukšs ielādes apvalks;
+serverī pārbaudot Bearer sesiju un `app_metadata.is_super_admin`.
+
+Admina rēķinu vēsture un detaļas izmanto tikai lasīšanas API
+`/api/admin/invoices` un `/api/admin/invoices/[id]` ar to pašu verificēta
+superadmina pārbaudi. Šie API saglabā piekļuvi dokumentu vēsturiskajiem
+momentuzņēmumiem arī pēc ražotāja dzēšanas, nepaplašinot ražotāju RLS tiesības.
+Ielādes kļūda nav tukša vēsture; rēķinu saraksts nav atkarīgs no gatavības
+pārbaudes panākumiem.
+
+Vēsturisko preču/ražotāju atsauces pirms UUID vaicājumiem tiek validētas.
+Nenosakāma PVN, ražotāja vai finanšu bilances gadījumā gatavības pārbaude rāda
+manuālas pārskatīšanas iemeslu (nezināmas summas ir `null`, nevis izdomāta nulle),
+un ģenerators bloķē attiecīgo pārdevēja periodu pirms rēķina numura vai dokumenta
+izveides. Vēsture netiek pārrakstīta, un nezināmu PVN neaizstāj ar minētu 21%.
+Šis lasīšanas labojums pats nepiešķir jaunas apmaksas statusu maiņas tiesības.
+
+Lapas `/admin/statistika` sākotnējais HTML/RSC ir tikai tukšs ielādes apvalks;
 pārlūka pāradresācija viena pati nav datu piekļuves aizsardzība.
 `npm run verify:statistics-ui --workspace apps/tirgus` būvē lietotni ar fiktīvu
 konfigurāciju un uz pagaidu lokāla servera pārbauda HTML, RSC un anonīmā API

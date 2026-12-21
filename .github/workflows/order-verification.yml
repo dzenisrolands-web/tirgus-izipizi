@@ -57,6 +57,10 @@ jobs:
           lib/invoice/generate.ts lib/invoice/readiness.ts lib/invoice/period.ts
           lib/order-tracking-notifications.ts app/api/admin/invoice-readiness/route.ts
           lib/admin-statistics.ts lib/admin-statistics-contract.ts
+          lib/admin-invoices-client.ts lib/invoice/history.ts
+          lib/invoice/references.ts lib/invoice/historical-lines.ts
+          app/api/admin/invoices/route.ts 'app/api/admin/invoices/[id]/route.ts'
+          app/admin/rekini/page.tsx
           app/api/admin/statistics/route.ts app/admin/statistika/page.tsx
           app/admin/statistika/statistics-view.tsx components/invoice-totals.tsx
           'app/admin/rekini/[id]/page.tsx' 'app/dashboard/rekini/[id]/page.tsx'

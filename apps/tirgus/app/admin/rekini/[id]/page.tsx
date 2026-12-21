@@ -7,45 +7,8 @@ import { ArrowLeft, Loader2, FileText, CheckCircle, Send, XCircle, AlertTriangle
 import { supabase } from "@/lib/supabase";
 import { operatorInfo, formattedAddress } from "@/lib/operator-info";
 import { InvoiceTotals } from "@/components/invoice-totals";
-
-type Invoice = {
-  id: string;
-  invoice_number: string;
-  period_start: string;
-  period_end: string;
-  total_gross_cents: number;
-  total_commission_cents: number;
-  total_net_cents: number;
-  commission_vat_rate: number | null;
-  commission_vat_cents: number | null;
-  courier_fee_cents: number | null;
-  courier_order_count: number | null;
-  status: string;
-  generated_at: string;
-  paid_at: string | null;
-  seller_id: string;
-  seller_legal_name: string | null;
-  seller_reg_number: string | null;
-  seller_vat_number: string | null;
-  seller_legal_address: string | null;
-  seller_bank_name: string | null;
-  seller_bank_iban: string | null;
-};
-
-type Line = {
-  id: string;
-  order_number: string;
-  order_date: string;
-  product_title: string;
-  quantity: number;
-  unit: string | null;
-  unit_price_cents: number;
-  line_gross_cents: number;
-  commission_rate: number;
-  commission_cents: number;
-  net_cents: number;
-  line_order: number;
-};
+import { fetchAdminInvoiceData } from "@/lib/admin-invoices-client";
+import type { InvoiceDetail as Invoice, InvoiceLine as Line } from "@/lib/invoice/history";
 
 const statusMap: Record<string, { label: string; cls: string }> = {
   draft:     { label: "Sagatavots",  cls: "bg-gray-100 text-gray-600" },
@@ -80,21 +43,51 @@ export default function AdminInvoiceDetailPage() {
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadedId, setLoadedId] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [authVersion, setAuthVersion] = useState(0);
   const [updating, setUpdating] = useState(false);
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
     if (!params?.id) return;
+    let active = true;
+    const controller = new AbortController();
     (async () => {
-      const [{ data: inv }, { data: ls }] = await Promise.all([
-        supabase.from("invoices").select("*").eq("id", params.id).single(),
-        supabase.from("invoice_lines").select("*").eq("invoice_id", params.id).order("line_order"),
-      ]);
-      setInvoice(inv as Invoice | null);
-      setLines((ls ?? []) as Line[]);
-      setLoading(false);
+      try {
+        const data = await fetchAdminInvoiceData<{ invoice: Invoice; lines: Line[] }>(
+          `/api/admin/invoices/${encodeURIComponent(params.id)}`, controller.signal);
+        if (!data.invoice || !Array.isArray(data.lines)) throw new Error("Nepilnīgs rēķins.");
+        if (!active) return;
+        setInvoice(data.invoice);
+        setLines(data.lines);
+        setLoadError("");
+      } catch {
+        if (!active) return;
+        setInvoice(null);
+        setLines([]);
+        setLoadError("Neizdevās nolasīt rēķinu. Pārbaudi sesiju un mēģini vēlreiz.");
+      } finally {
+        if (active) { setLoadedId(params.id); setLoading(false); }
+      }
     })();
-  }, [params?.id]);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(event => {
+      if (!active || !["SIGNED_OUT", "SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED"].includes(event)) return;
+      active = false;
+      controller.abort();
+      setInvoice(null);
+      setLines([]);
+      if (event === "SIGNED_OUT") {
+        setLoadedId(params.id);
+        setLoading(false);
+        setLoadError("Sesija ir beigusies. Piesakies vēlreiz.");
+      } else {
+        setLoading(true);
+        setAuthVersion(value => value + 1);
+      }
+    });
+    return () => { active = false; controller.abort(); subscription.unsubscribe(); };
+  }, [params?.id, authVersion]);
 
   async function updateStatus(newStatus: string) {
     if (!invoice) return;
@@ -112,9 +105,15 @@ export default function AdminInvoiceDetailPage() {
     setUpdating(false);
   }
 
-  if (loading) return (
+  if (loading || loadedId !== params?.id) return (
     <div className="flex min-h-[60vh] items-center justify-center">
       <Loader2 size={24} className="animate-spin text-gray-400" />
+    </div>
+  );
+  if (loadError) return (
+    <div className="mx-auto max-w-xl px-4 py-10">
+      <p role="alert" className="text-sm text-red-700">{loadError}</p>
+      <Link href="/admin/rekini" className="btn-outline mt-4 inline-block">Atpakaļ uz rēķinu vēsturi</Link>
     </div>
   );
 
