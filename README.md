@@ -195,6 +195,63 @@ un ģenerators bloķē attiecīgo pārdevēja periodu pirms rēķina numura vai 
 izveides. Vēsture netiek pārrakstīta, un nezināmu PVN neaizstāj ar minētu 21%.
 Šis lasīšanas labojums pats nepiešķir jaunas apmaksas statusu maiņas tiesības.
 
+#### Neizrakstīto rēķinu pārskatīšana
+
+`/admin/rekini/parskatisana?period=YYYY-MM-01` (vai mēneša 16. datums) rāda
+noslēgta perioda neizrakstītos pārdevumus, pozīcijas un bloķēšanas iemeslus.
+Superadmins var saglabāt pamatotus labojumus, pārbaudīt jauno priekšskatījumu,
+apstiprināt **tikai izvēlēto pilno ražotāja grupu** vai noraidīt to ar iemeslu.
+Apstiprināšana izveido `draft`, nevis nosūta rēķinu vai veic izmaksu.
+“Noraidīti” saglabā grupas un atļauj atkārtotu atvēršanu; tas nedzēš pārdošanu,
+neveic atmaksu un nenoraksta norēķinu saistības.
+
+Labojumi glabājas atsevišķi no `orders.items` ar sākotnējo vērtību un pamatojumu.
+Neto/komisija nav brīvi rediģējama, fiksētie monetārie momentuzņēmumi netiek
+pārrakstīti. Cenu/daudzumu labojumiem vajadzīga saskaņa ar apmaksāto bruto,
+piegādi un reģistrēto atlaidi. Trūkstošs PVN netiek minēts. Ja avota pozīcija
+mainījusies, saglabātie labojumi jāizskata no jauna. Jau rēķinā izmantota
+pasūtījuma labojumi ir bloķēti. Jauni pārdevumi periodā ar jau esošu rēķinu
+prasa atsevišķu norēķinu korekciju, nevis otra tā paša perioda dokumenta izveidi.
+
+GET/POST `/api/admin/invoice-reviews` izmanto serverī verificētu superadminu
+un `private, no-store`. Pārskatīšanas tabulas/RPC nav pieejamas pārlūka lomām.
+Avota versija un pārskatīšanas revīzija aizsargā pret novecojušiem lēmumiem;
+numurēšana, galvene, visas pozīcijas un lēmuma audits ir viena DB transakcija.
+Paziņošana notiek tikai pēc commit, ārpus finanšu transakcijas; šīs pārbaudes
+neapliecina reālu push piegādi. Visi lēmumi un pirms/pēc labojumi paliek auditā.
+
+Konservatīvs noteikums: **tiklīdz periodā saglabāts pārskatīšanas lēmums vai
+labojumi, viss šis periods turpmāk ir manuāli apstiprināms pa ražotāju grupām**.
+Gan cron, gan manuālā visa perioda ģenerēšana to izlaiž; arī DB trigeris bloķē
+vecā koda tiešu ievietošanu pārskatītajā periodā. Nav automātiskas atgriešanās
+cron režīmā pēc “Atvērt atkārtoti”.
+
+Ieviešanas materiāli:
+- `supabase/migrations/202612210001_invoice_reviews.sql` — jauna, transakcionāla
+  migrācija; nedrīkst akli palaist visu repozitorija migrāciju vēsturi.
+- `supabase/deployments/invoice-reviews/preflight.sql` — tikai SELECT DB katalogiem;
+  pārbauda pamatshēmu, `service_role` piekļuvi un RPC esamību, nevis datu kvalitāti
+  vai rezerves kopijas atjaunojamību.
+- `npm run verify:orders --workspace apps/tirgus` ietver sintētiskas PGlite shēmas
+  migrācijas, lomu, novecošanas, noraidījumu, dubultu pieprasījumu un rollback testus.
+- Pēc `npm run verify:statistics-ui --workspace apps/tirgus` komanda
+  `npm run verify:invoice-review-ui --workspace apps/tirgus` pārbauda lokālo
+  fiktīvas admina sesijas UI 1440×1000 un 390×844 izmērā. Tā izmanto pārtvertus
+  API, atsakās no `.env` failiem un nepieslēdzas produkcijai. Vajadzīgs lokāls
+  Chrome vai instalēts Playwright Chromium; CI instalē atsevišķu Chromium.
+
+**Atsevišķs publicēšanas slieksnis:** pirms izvietošanas vajadzīgs aktuāls
+rezerves kopijas/atjaunošanas apliecinājums, migrācijas izmēģinājums uz saderīgas
+shēmas kopijas un operatora atļauja. PGlite ar sintētisku shēmu nav šis apliecinājums.
+Vispirms pārbaudīt preflight un pēc atļaujas palaist tikai šo migrāciju, tad pārbaudīt
+jauno tabulu/RPC tiesības un izvietot lietotni. Ja migrācija nav pieejama, jaunais
+kods aptur gatavības pārbaudi un ģenerēšanu, nevis atgriežas nedrošā vecajā ceļā.
+Publikācijas/cron logu saskaņot, lai nepaliktu nepamanīta ģenerēšanas pauze.
+Pēc izvietošanas pārbaudīt autorizēto UI ar kontrolētu testa scenāriju; reālu
+grupu apstiprināšana/noraidīšana ir atsevišķs operatora finanšu lēmums.
+Atcelšanā saglabāt tabulas, auditu un DB aizsardzības trigeri; neizdzēst vēsturi
+un ar vecā koda izvietošanu nemēģināt apiet noraidījumus.
+
 Lapas `/admin/statistika` sākotnējais HTML/RSC ir tikai tukšs ielādes apvalks;
 pārlūka pāradresācija viena pati nav datu piekļuves aizsardzība.
 `npm run verify:statistics-ui --workspace apps/tirgus` būvē lietotni ar fiktīvu

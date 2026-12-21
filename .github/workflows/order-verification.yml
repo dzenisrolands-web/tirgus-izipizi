@@ -6,6 +6,7 @@ on:
       - "apps/tirgus/**"
       - "supabase/migrations/**"
       - "supabase/deployments/order-tracking/**"
+      - "supabase/deployments/invoice-reviews/**"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/order-verification.yml"
@@ -15,6 +16,7 @@ on:
       - "apps/tirgus/**"
       - "supabase/migrations/**"
       - "supabase/deployments/order-tracking/**"
+      - "supabase/deployments/invoice-reviews/**"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/order-verification.yml"
@@ -50,6 +52,10 @@ jobs:
         run: npm run typecheck --workspace apps/tirgus
       - name: Build and verify statistics HTML and RSC privacy
         run: npm run verify:statistics-ui --workspace apps/tirgus
+      - name: Install isolated UI test browser
+        run: npm exec --workspace apps/tirgus -- playwright install --with-deps chromium
+      - name: Verify mocked invoice review UI
+        run: npm run verify:invoice-review-ui --workspace apps/tirgus
       - name: Lint verification and core finance code
         run: >-
           npm exec --workspace apps/tirgus -- eslint
@@ -59,12 +65,15 @@ jobs:
           lib/admin-statistics.ts lib/admin-statistics-contract.ts
           lib/admin-invoices-client.ts lib/invoice/history.ts
           lib/invoice/references.ts lib/invoice/historical-lines.ts
+          lib/invoice/review.ts lib/invoice-review-client.ts
+          app/api/admin/invoice-reviews/route.ts app/admin/rekini/parskatisana/page.tsx
           app/api/admin/invoices/route.ts 'app/api/admin/invoices/[id]/route.ts'
           app/admin/rekini/page.tsx
           app/api/admin/statistics/route.ts app/admin/statistika/page.tsx
           app/admin/statistika/statistics-view.tsx components/invoice-totals.tsx
           'app/admin/rekini/[id]/page.tsx' 'app/dashboard/rekini/[id]/page.tsx'
           scripts/verify-statistics-privacy.mjs
+          scripts/verify-invoice-review-ui.mjs tests/fixtures/invoice-review-db.ts
           tests/finance tests/order-verification
           playwright.finance.config.ts playwright.order-verification.config.ts
           --max-warnings 0
