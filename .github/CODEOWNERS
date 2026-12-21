@@ -1,0 +1,11 @@
+# Owners must have write access to this repository.
+# Required approvals are configured separately in branch protection/rulesets.
+# The initial owner cannot approve their own pull requests.
+
+# Default ownership for every repository path.
+* @dzenisrolands-web
+
+# Keep ownership, CI, and database changes explicitly owned if defaults change.
+/.github/CODEOWNERS @dzenisrolands-web
+/.github/workflows/ @dzenisrolands-web
+/supabase/ @dzenisrolands-web

@@ -46,6 +46,19 @@ NEXT_PUBLIC_SITE_URL
 
 Pilns saraksts: `apps/tirgus/.env.example`.
 
+## Koda pārskatīšana
+
+`.github/CODEOWNERS` nosaka sākotnējo visu failu īpašnieku
+`@dzenisrolands-web`, tostarp skaidru atbildību par CI un datubāzes izmaiņām.
+GitHub izmanto PR mērķa zarā esošo CODEOWNERS failu.
+
+Fails pats par sevi nepadara apstiprinājumu obligātu. Lai to pieprasītu `main`
+zaram, atsevišķi jākonfigurē branch protection vai ruleset ar prasītu PR
+apstiprinājumu un code-owner review. Pašlaik zināmais īpašnieks ir vienīgais
+kolaborators un nevar apstiprināt savus PR; neatkarīgai pārskatīšanai vispirms
+jāpievieno vēl viens atbilstošs pārskatītājs ar rakstīšanas piekļuvi un jāatjaunina
+CODEOWNERS. Šī konfigurācija pati nemaina piekļuves tiesības vai zaru aizsardzību.
+
 ## Deploy
 
 Katrai lietotnei savs Vercel projekts.
