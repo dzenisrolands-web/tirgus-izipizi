@@ -48,7 +48,10 @@ jobs:
       - name: Check generated migration bundle
         run: npm run tracking:sql:check --workspace apps/tirgus
       - name: Verify finance, order state and mocked notification decisions
-        run: npm run verify:orders --workspace apps/tirgus
+        # Test-only workaround for nodejs/node#66366; remove after validating an upstream runtime fix.
+        # Pass via Node CLI (not NODE_OPTIONS) so Playwright's forked workers inherit it.
+        working-directory: apps/tirgus
+        run: node --no-wasm-code-gc ../../node_modules/playwright/cli.js test --config=playwright.order-verification.config.ts
       - name: Typecheck
         run: npm run typecheck --workspace apps/tirgus
       - name: Build and verify statistics HTML and RSC privacy
