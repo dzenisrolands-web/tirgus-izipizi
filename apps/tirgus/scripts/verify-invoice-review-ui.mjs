@@ -60,6 +60,7 @@ try {
     const key = "30000000-0000-4000-8000-000000000001:0";
     const original = { seller_id: seller, title: "Fixture product", price: 10, quantity: 1 };
     let revision = 0, edits = [], rejected = false, approved = false, conflict = false;
+    let delayRefreshRead = false, delayedRefreshObserved = false;
     const actions = [], audit = [], external = [];
     const view = () => {
       const item = { ...original, ...edits[0]?.changes };
@@ -103,6 +104,12 @@ try {
             actor_id: user.id, before_value: {}, after_value: { revision } });
           return route.fulfill({ json: { ok: true, result: approved ? { invoiceId: "fixture-draft" } : {} } });
         }
+        if (delayRefreshRead) {
+          delayRefreshRead = false;
+          delayedRefreshObserved = true;
+          // Network latency fixture: exercise the refresh state instead of relying on local speed.
+          await sleep(300);
+        }
         return route.fulfill({ json: { ok: true, review: view() } });
       }
       if (!["GET", "HEAD"].includes(request.method())) return route.abort();
@@ -138,9 +145,24 @@ try {
     await page.getByRole("button", { name: "Apstiprināt lēmumu" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "Dati mainījušies" })).toBeVisible();
     await page.getByRole("button", { name: "Atpakaļ", exact: true }).click();
-    await page.getByRole("button", { name: "Atjaunot priekšskatījumu" }).click();
+    delayRefreshRead = true;
+    const refreshed = page.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.origin === origin && url.pathname === "/api/admin/invoice-reviews"
+        && response.request().method() === "GET" && response.status() === 200;
+    });
+    const refreshButton = page.getByRole("button", { name: "Atjaunot priekšskatījumu" });
+    await refreshButton.click();
+    await refreshed;
+    // A response alone is insufficient: load() still has to reset the reason and clear busy.
+    await expect(refreshButton).toBeEnabled();
+    await expect(why).toHaveValue("");
     await why.fill("Fresh approval evidence");
-    await group().getByRole("button", { name: "Apstiprināt un izveidot sagatavi" }).click();
+    await expect(why).toHaveValue("Fresh approval evidence");
+    const approveButton = group().getByRole("button", { name: "Apstiprināt un izveidot sagatavi" });
+    await expect(approveButton).toBeEnabled();
+    await approveButton.click();
+    expect(actions).toEqual(["save", "reject", "reopen", "approve"]);
     await page.getByRole("button", { name: "Apstiprināt lēmumu" }).click();
     await expect(page.getByText("Izveidota rēķina sagatave. Maksājums nav veikts.")).toBeVisible();
     await expect(group()).toHaveCount(0);
@@ -148,8 +170,10 @@ try {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
     if (overflow || external.length || errors.length) throw new Error("UI overflow, external network attempt or JavaScript error");
     expect(actions).toEqual(["save", "reject", "reopen", "approve", "approve"]);
+    expect(delayedRefreshObserved).toBe(true);
     results.push({ viewport, correction: true, rejection: true, reopening: true,
-      stalePreviewRefused: true, exactSellerApproval: true, auditVisible: audit.length === 4, horizontalOverflow: false });
+      stalePreviewRefused: true, delayedRefreshSynchronized: true, exactSellerApproval: true,
+      auditVisible: audit.length === 4, horizontalOverflow: false });
     await context.close();
   }
   console.log(JSON.stringify({ localMockedReviewUi: results, allPassed: true, productionAccess: false }, null, 2));
