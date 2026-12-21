@@ -5,12 +5,15 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { sendPushToSubscriptions } from "@/lib/push";
-import { COMMISSION_SERVICE_VAT, COURIER_FEE, DEFAULT_PRODUCT_VAT, lineCommission as storedLineCommission, vatAmountFromInclusive } from "@/lib/commission";
+import { COMMISSION_SERVICE_VAT, COURIER_FEE, vatAmountFromInclusive } from "@/lib/commission";
 import { SELF_BILLING_VERSION, needsReconsent } from "@/lib/legal/self-billing";
 import type { Period } from "./period";
+import { assessHistoricalLine, historicalItems, historicalListingVat, historicalSellerKey, orderAllocationBlocker } from "./historical-lines";
+import { uuidReference } from "./references";
 
 type OrderItem = {
   id?: string;
+  listing_id?: string | null;
   title: string;
   price: number;
   quantity: number;
@@ -85,29 +88,11 @@ export async function generateInvoicesForPeriod(period: Period): Promise<Generat
     if (!data || data.length < 1000) break;
   }
 
-  // Aggregate by seller
-  // Collect all listing IDs to batch-fetch their vat_rate
-  const allItemIds = new Set<string>();
-  for (const order of (orders ?? []) as OrderRow[]) {
-    for (const item of order.items ?? []) {
-      if (item.id) allItemIds.add(item.id);
-    }
-  }
-  const listingVatMap = new Map<string, number>(); // listingId -> vat_rate
-  const listingIds = Array.from(allItemIds);
-  for (let from = 0; from < listingIds.length; from += 200) {
-    const { data: listings, error } = await supabase
-      .from("listings")
-      .select("id, vat_rate")
-      .in("id", listingIds.slice(from, from + 200));
-    if (error) throw error;
-    for (const l of listings ?? []) {
-      listingVatMap.set(l.id, l.vat_rate ?? 21);
-    }
-  }
+  const listingVatMap = await historicalListingVat(supabase, orders);
 
   type Aggregate = {
     sellerId: string;
+    blocker: string | null;
     lines: {
       order_id: string;
       order_number: string;
@@ -134,18 +119,29 @@ export async function generateInvoicesForPeriod(period: Period): Promise<Generat
   const bySeller = new Map<string, Aggregate>();
 
   for (const order of (orders ?? []) as OrderRow[]) {
-    if (!order.paid_at || !order.items) continue;
+    if (!order.paid_at) continue;
     const orderDate = order.paid_at.split("T")[0];
+    const items = historicalItems(order.items);
+    const allocationBlocker = orderAllocationBlocker(items);
 
-    for (const item of order.items) {
-      const sellerId = item.seller_id;
-      if (!sellerId) continue;
-      // Product VAT rate: from item (if stored), listing lookup, or fallback
-      const vatRate = item.vat_rate ?? (item.id ? listingVatMap.get(item.id) : undefined) ?? DEFAULT_PRODUCT_VAT;
+    for (const item of items) {
+      const sellerId = historicalSellerKey(item);
+      let agg = bySeller.get(sellerId);
+      if (!agg) {
+        agg = { sellerId, blocker: null, lines: [], grossCents: 0, productVatCents: 0, commissionCents: 0, commissionNetCents: 0, commissionVatCents: 0, netCents: 0 };
+        bySeller.set(sellerId, agg);
+      }
+      const assessment = assessHistoricalLine(item, listingVatMap);
+      agg.blocker ??= allocationBlocker;
+      if (assessment.blocker || !assessment.amounts || assessment.vatRate === null) {
+        agg.blocker ??= assessment.blocker ?? "Jāpārbauda vēsturiskie finanšu dati";
+        continue;
+      }
+      const vatRate = assessment.vatRate;
 
       const unitPriceCents = Math.round(Number(item.price) * 100);
       // Prefer the checkout snapshot; fall back to the shared formula for legacy rows.
-      const snap = storedLineCommission({ ...item, vat_rate: vatRate });
+      const snap = assessment.amounts;
       const rate = snap.commission_rate;
       const lineGross = snap.line_gross_cents;
       const lineVatAmount = Math.round(vatAmountFromInclusive(lineGross / 100, vatRate) * 100);
@@ -155,16 +151,11 @@ export async function generateInvoicesForPeriod(period: Period): Promise<Generat
       const lineCommission = snap.commission_cents;        // total deduction
       const lineNet = snap.net_cents;
 
-      let agg = bySeller.get(sellerId);
-      if (!agg) {
-        agg = { sellerId, lines: [], grossCents: 0, productVatCents: 0, commissionCents: 0, commissionNetCents: 0, commissionVatCents: 0, netCents: 0 };
-        bySeller.set(sellerId, agg);
-      }
       agg.lines.push({
         order_id: order.id,
         order_number: order.order_number,
         order_date: orderDate,
-        product_title: item.title,
+        product_title: item.title!,
         quantity: Number(item.quantity),
         unit: item.unit ?? null,
         unit_price_cents: unitPriceCents,
@@ -190,7 +181,7 @@ export async function generateInvoicesForPeriod(period: Period): Promise<Generat
   }
 
   // Fetch seller details
-  const sellerIds = Array.from(bySeller.keys());
+  const sellerIds = Array.from(bySeller.keys()).map(uuidReference).filter((id): id is string => id !== null);
   const sellers: SellerRow[] = [];
   for (let from = 0; from < sellerIds.length; from += 200) {
     const { data, error } = await supabase
@@ -207,6 +198,10 @@ export async function generateInvoicesForPeriod(period: Period): Promise<Generat
   const skipped: GenerateResult["skipped"] = [];
 
   for (const [sellerId, agg] of bySeller) {
+    if (agg.blocker) {
+      skipped.push({ sellerId, reason: agg.blocker });
+      continue;
+    }
     const seller = sellerMap.get(sellerId);
     if (!seller) {
       skipped.push({ sellerId, reason: "seller not found" });

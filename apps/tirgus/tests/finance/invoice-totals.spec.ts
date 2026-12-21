@@ -51,8 +51,10 @@ for (const file of ["app/admin/rekini/[id]/page.tsx", "app/dashboard/rekini/[id]
   test(`${file} uses the canonical shared VAT totals`, () => {
     const source = readFileSync(resolve(__dirname, "../..", file), "utf8");
     expect(source).toContain("<InvoiceTotals invoice={invoice} />");
-    expect(source).toContain("commission_vat_rate");
-    expect(source).toContain("commission_vat_cents");
+    const contract = file.startsWith("app/admin/")
+      ? readFileSync(resolve(__dirname, "../../lib/invoice/history.ts"), "utf8") : source;
+    expect(contract).toContain("commission_vat_rate");
+    expect(contract).toContain("commission_vat_cents");
     expect(source).not.toContain("invoice.vat_amount_cents");
     expect(source).not.toContain("invoice.vat_rate");
   });

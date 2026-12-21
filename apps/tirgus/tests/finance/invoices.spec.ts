@@ -12,13 +12,18 @@ import { checkoutReadFixture, CHECKOUT_LISTING_ID } from "../fixtures/checkout-r
 const base = "https://example.invalid";
 const now = new Date("2026-12-17T12:00:00Z");
 const period = periodForDate(new Date("2026-12-10T12:00:00Z"));
-const item = () => ({ id: "listing", title: "Product", price: 10, quantity: 1, seller_id: "seller", vat_rate: 5 });
+const listingId = "40000000-0000-4000-8000-000000000001";
+const sellerId = "20000000-0000-4000-8000-000000000001";
+const orderId = "30000000-0000-4000-8000-000000000001";
+const invoiceId = "50000000-0000-4000-8000-000000000001";
+const userId = "10000000-0000-4000-8000-000000000001";
+const item = () => ({ id: listingId, title: "Product", price: 10, quantity: 1, seller_id: sellerId, vat_rate: 5 });
 const order = () => ({
-  id: "order", order_number: "TRG-FIXTURE", paid_at: "2026-12-10T12:00:00Z",
-  items: [item(), item()], seller_ids: ["seller"],
+  id: orderId, order_number: "TRG-FIXTURE", paid_at: "2026-12-10T12:00:00Z",
+  items: [item(), item()], seller_ids: [sellerId],
 });
 const seller = () => ({
-  id: "seller", name: "Fixture", user_id: "user", legal_name: "Fixture Ltd",
+  id: sellerId, name: "Fixture", user_id: userId, legal_name: "Fixture Ltd",
   bank_iban: "nonfunctional-fixture", self_billing_agreed: true,
   self_billing_agreement_version: SELF_BILLING_VERSION, delivery_mode: "courier",
 });
@@ -56,13 +61,13 @@ function fixture(options: {
       const start = Number(url.searchParams.get("offset") ?? 0);
       return Response.json((options.orders ?? [order()]).slice(start, start + 1000));
     }
-    if (table === "listings") return Response.json([{ id: "listing", vat_rate: 5 }]);
+    if (table === "listings") return Response.json([{ id: listingId, vat_rate: 5 }]);
     if (table === "sellers") return Response.json([{ ...seller(), ...options.seller }]);
     if (table === "invoices") {
       if (method === "POST") {
         const body = JSON.parse(String(init.body));
         invoices.push(body);
-        return Response.json({ id: "invoice", invoice_number: body.invoice_number });
+        return Response.json({ id: invoiceId, invoice_number: body.invoice_number });
       }
       return Response.json(options.invoices ?? []);
     }
@@ -129,7 +134,7 @@ test("legacy VAT fallback matches generation without modifying orders", async ()
 for (const existingStatus of ["draft", "sent", "paid", "cancelled"]) {
   test(`existing ${existingStatus} invoice prevents duplicate generation`, async () => {
     const db = fixture({ invoices: [{
-      id: "existing", invoice_number: "TIR-existing", seller_id: "seller",
+      id: invoiceId, invoice_number: "TIR-existing", seller_id: sellerId,
       period_start: "2026-12-01", status: existingStatus,
     }] });
     await backend(db.handler, async () => {
@@ -175,7 +180,9 @@ for (const table of ["orders", "invoices", "sellers", "listings"]) {
 }
 
 test("generator reads beyond the first 1000 paid orders", async () => {
-  const orders = Array.from({ length: 1001 }, (_, index) => ({ ...order(), id: `order-${index}`, items: [item()] }));
+  const orders = Array.from({ length: 1001 }, (_, index) => ({
+    ...order(), id: `30000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`, items: [item()],
+  }));
   const db = fixture({ orders });
   await backend(db.handler, async () => {
     await generateInvoicesForPeriod(period);

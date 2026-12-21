@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   FileText, ChevronRight, Loader2, RefreshCw, Search, CalendarDays,
@@ -8,40 +8,14 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { formatPrice } from "@/lib/utils";
+import { fetchAdminInvoiceData } from "@/lib/admin-invoices-client";
+import type { InvoiceSummary as Invoice } from "@/lib/invoice/history";
+import type { MissingInvoice as Missing } from "@/lib/invoice/readiness";
 
 async function getToken(): Promise<string | null> {
   const { data } = await supabase.auth.getSession();
   return data.session?.access_token ?? null;
 }
-
-type Invoice = {
-  id: string;
-  invoice_number: string;
-  seller_id: string | null;
-  seller_legal_name: string | null;
-  period_start: string;
-  period_end: string;
-  total_gross_cents: number;
-  total_commission_cents: number;      // operator net commission (ex service VAT)
-  commission_vat_cents: number | null; // 21% service VAT on commission
-  total_net_cents: number;             // payable to seller
-  status: string;
-  generated_at: string;
-  paid_at: string | null;
-};
-
-type Missing = {
-  sellerId: string;
-  sellerName: string;
-  periodStart: string;
-  periodEnd: string;
-  periodLabel: string;
-  orderCount: number;
-  grossCents: number;
-  commissionCents: number;
-  netCents: number;
-  blocker: string | null;
-};
 
 async function fetchMissingInvoices(): Promise<Missing[]> {
   const token = await getToken();
@@ -55,12 +29,9 @@ async function fetchMissingInvoices(): Promise<Missing[]> {
 }
 
 async function fetchInvoices(): Promise<Invoice[]> {
-  const { data, error } = await supabase
-    .from("invoices")
-    .select("id, invoice_number, seller_id, seller_legal_name, period_start, period_end, total_gross_cents, total_commission_cents, commission_vat_cents, total_net_cents, status, generated_at, paid_at")
-    .order("generated_at", { ascending: false });
-  if (error) throw error;
-  return (data ?? []) as Invoice[];
+  const data = await fetchAdminInvoiceData<{ invoices: Invoice[]; totalCount: number }>("/api/admin/invoices");
+  if (!Array.isArray(data.invoices) || data.totalCount !== data.invoices.length) throw new Error("Nepilnīga rēķinu vēsture.");
+  return data.invoices;
 }
 
 const statusMap: Record<string, { label: string; cls: string }> = {
@@ -94,6 +65,8 @@ export default function AdminRekiniPage() {
   const [missing, setMissing] = useState<Missing[]>([]);
   const [missingError, setMissingError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const requestVersion = useRef({ value: 0 });
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("unpaid");
   const [generating, setGenerating] = useState(false);
@@ -102,26 +75,57 @@ export default function AdminRekiniPage() {
   const [periodOverride, setPeriodOverride] = useState(""); // YYYY-MM-DD
   const [payingId, setPayingId] = useState<string | null>(null);
 
-  const load = useCallback(() => fetchInvoices()
-    .then(async (data) => {
+  const load = useCallback(async () => {
+    const version = ++requestVersion.current.value;
+    try {
+      const data = await fetchInvoices();
+      if (version !== requestVersion.current.value) return;
       setInvoices(data);
+      setLoadError("");
+      setLoading(false);
       try {
-        setMissing(await fetchMissingInvoices());
+        const result = await fetchMissingInvoices();
+        if (version !== requestVersion.current.value) return;
+        setMissing(result);
         setMissingError("");
       } catch {
+        if (version !== requestVersion.current.value) return;
         setMissing([]);
         setMissingError("Neizdevās pārbaudīt neizrakstītos rēķinus. Atjauno lapu, lai mēģinātu vēlreiz.");
       }
-    })
-    .catch(() => {
-      setGenerateOk(false);
-      setGenerateMsg("Neizdevās ielādēt rēķinus. Atjauno lapu, lai mēģinātu vēlreiz.");
-    })
-    .finally(() => {
-      setLoading(false);
-    }), []);
+    } catch {
+      if (version !== requestVersion.current.value) return;
+      setInvoices([]);
+      setMissing([]);
+      setLoadError("Neizdevās ielādēt rēķinu vēsturi. Tukšs saraksts šeit nenozīmē, ka rēķinu nav.");
+    } finally {
+      if (version === requestVersion.current.value) setLoading(false);
+    }
+  }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    const requests = requestVersion.current;
+    queueMicrotask(() => { if (active) void load(); });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(event => {
+      if (!active || !["SIGNED_OUT", "SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED"].includes(event)) return;
+      requests.value++;
+      setInvoices([]);
+      setMissing([]);
+      if (event === "SIGNED_OUT") {
+        setLoadError("Sesija ir beigusies. Piesakies vēlreiz.");
+        setLoading(false);
+      } else {
+        setLoading(true);
+        queueMicrotask(() => { if (active) void load(); });
+      }
+    });
+    return () => {
+      active = false;
+      requests.value++;
+      subscription.unsubscribe();
+    };
+  }, [load]);
 
   async function runGenerate(period?: string) {
     setGenerating(true);
@@ -203,6 +207,13 @@ export default function AdminRekiniPage() {
       <Loader2 size={24} className="animate-spin text-gray-400" />
     </div>
   );
+  if (loadError) return (
+    <div className="mx-auto max-w-xl px-4 py-10">
+      <h1 className="text-2xl font-extrabold text-gray-900">Rēķini</h1>
+      <p role="alert" className="mt-4 text-sm text-red-700">{loadError}</p>
+      <button onClick={() => { setLoading(true); void load(); }} className="btn-outline mt-4">Atjaunot vēsturi</button>
+    </div>
+  );
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
@@ -272,7 +283,7 @@ export default function AdminRekiniPage() {
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-gray-900">{m.sellerName}</p>
                   <p className="text-xs text-gray-500">
-                    {m.periodLabel} · {m.orderCount} pas. · bruto {formatPrice(m.grossCents / 100)} · komisija {formatPrice(m.commissionCents / 100)} · neto {formatPrice(m.netCents / 100)}
+                    {m.periodLabel} · {m.orderCount} pas. · bruto {m.grossCents === null ? "jāpārbauda" : formatPrice(m.grossCents / 100)} · komisija {m.commissionCents === null ? "jāpārbauda" : formatPrice(m.commissionCents / 100)} · neto {m.netCents === null ? "jāpārbauda" : formatPrice(m.netCents / 100)}
                   </p>
                   {m.blocker && <p className="mt-0.5 text-xs font-semibold text-red-600">⚠ {m.blocker}</p>}
                 </div>

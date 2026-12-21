@@ -67,32 +67,40 @@ try {
     await sleep(250);
   }
   if (!ready) throw new Error("Local protected statistics API did not become ready.");
-  const forbidden = ["GMV / 30d", "Rēķini un izmaksas partneriem", "E-pasta abonenti", "PRIVATE_STATISTICS_FIXTURE"];
-  for (const variant of ["html", "rsc"]) {
-    const response = await fetch(`${origin}/admin/statistika${variant === "rsc" ? "?_rsc=privacy" : ""}`, {
-      headers: variant === "rsc" ? { RSC: "1" } : {},
-      signal: AbortSignal.timeout(15_000),
-    });
-    const body = await response.text();
-    if (response.status !== 200 || forbidden.some(value => body.includes(value))) {
-      throw new Error(`Unauthenticated ${variant} response contains private statistics or failed.`);
-    }
-    if (variant === "rsc" && !response.headers.get("content-type")?.includes("text/x-component")) {
-      throw new Error("Expected an actual React Server Component response.");
-    }
-    results.push({ variant, status: response.status, privateStatisticsPresent: false });
-  }
-  for (const headers of [{}, { cookie: "sb-access-token=nonfunctional-fixture" }, { authorization: "Basic fixture" }]) {
-    const response = await fetch(`${origin}/api/admin/statistics?is_super_admin=true`, {
-      headers, signal: AbortSignal.timeout(15_000),
-    });
-    const body = await response.text();
-    if (response.status !== 401 || response.headers.get("cache-control") !== "private, no-store"
-      || body.includes("snapshot") || forbidden.some(value => body.includes(value))) {
-      throw new Error("Built statistics API did not refuse unverified credentials privately.");
+  const forbidden = ["GMV / 30d", "Rēķini un izmaksas partneriem", "E-pasta abonenti",
+    "Bruto pārdošana:", "Izmaksājams:", "PRIVATE_STATISTICS_FIXTURE", "PRIVATE_INVOICE_FIXTURE"];
+  const invoicePath = "/admin/rekini/50000000-0000-4000-8000-000000000001";
+  for (const pagePath of ["/admin/statistika", "/admin/rekini", invoicePath]) {
+    for (const variant of ["html", "rsc"]) {
+      const response = await fetch(`${origin}${pagePath}${variant === "rsc" ? "?_rsc=privacy" : ""}`, {
+        headers: variant === "rsc" ? { RSC: "1" } : {},
+        signal: AbortSignal.timeout(15_000),
+      });
+      const body = await response.text();
+      if (response.status !== 200 || forbidden.some(value => body.includes(value))) {
+        throw new Error(`Unauthenticated ${variant} response contains private finance data or failed.`);
+      }
+      if (variant === "rsc" && !response.headers.get("content-type")?.includes("text/x-component")) {
+        throw new Error("Expected an actual React Server Component response.");
+      }
+      results.push({ pagePath, variant, status: response.status, privateDataPresent: false });
     }
   }
-  console.log(JSON.stringify({ localBuiltPrivacyChecks: results, unauthenticatedApiChecks: 3,
+  let apiChecks = 0;
+  for (const apiPath of ["/api/admin/statistics", "/api/admin/invoices", "/api/admin/invoices/50000000-0000-4000-8000-000000000001"]) {
+    for (const headers of [{}, { cookie: "sb-access-token=nonfunctional-fixture" }, { authorization: "Basic fixture" }]) {
+      const response = await fetch(`${origin}${apiPath}?is_super_admin=true`, {
+        headers, signal: AbortSignal.timeout(15_000),
+      });
+      const body = await response.text();
+      if (response.status !== 401 || response.headers.get("cache-control") !== "private, no-store"
+        || body.includes("snapshot") || forbidden.some(value => body.includes(value))) {
+        throw new Error("Built finance API did not refuse unverified credentials privately.");
+      }
+      apiChecks++;
+    }
+  }
+  console.log(JSON.stringify({ localBuiltPrivacyChecks: results, unauthenticatedApiChecks: apiChecks,
     productionAccess: false, allPassed: true }, null, 2));
 } finally {
   stop();
