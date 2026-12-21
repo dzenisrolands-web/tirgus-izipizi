@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, Printer, Loader2, FileText } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { operatorInfo, formattedAddress } from "@/lib/operator-info";
+import { InvoiceTotals } from "@/components/invoice-totals";
 
 type Invoice = {
   id: string;
@@ -15,8 +16,8 @@ type Invoice = {
   total_gross_cents: number;
   total_commission_cents: number;
   total_net_cents: number;
-  vat_rate: number | null;
-  vat_amount_cents: number | null;
+  commission_vat_rate: number | null;
+  commission_vat_cents: number | null;
   courier_fee_cents: number | null;
   courier_order_count: number | null;
   status: string;
@@ -171,34 +172,7 @@ export default function InvoiceDetailPage() {
         </div>
 
         {/* Totals */}
-        <div className="border-b border-gray-200 px-8 py-6">
-          <div className="ml-auto max-w-sm space-y-1.5 text-sm">
-            <div className="flex justify-between text-gray-600">
-              <span>Bruto pārdošana:</span>
-              <span className="font-mono">{eur(invoice.total_gross_cents)}</span>
-            </div>
-            <div className="flex justify-between text-amber-700">
-              <span>Komisija 15% (no cenas bez PVN):</span>
-              <span className="font-mono">−{eur(invoice.total_commission_cents)}</span>
-            </div>
-            {invoice.vat_amount_cents !== null && invoice.vat_amount_cents > 0 && (
-              <div className="flex justify-between text-orange-700 text-xs">
-                <span>PVN {invoice.vat_rate}% par komisijas pakalpojumu:</span>
-                <span className="font-mono">−{eur(invoice.vat_amount_cents)}</span>
-              </div>
-            )}
-            {!!invoice.courier_fee_cents && invoice.courier_fee_cents > 0 && (
-              <div className="flex justify-between text-gray-600 text-xs">
-                <span>Kurjera savakšana ({invoice.courier_order_count ?? 1}× par pasūtījumu à 3,50 €):</span>
-                <span className="font-mono">−{eur(invoice.courier_fee_cents)}</span>
-              </div>
-            )}
-            <div className="flex justify-between border-t border-gray-200 pt-2 text-base font-extrabold text-gray-900">
-              <span>Izmaksājams:</span>
-              <span className="font-mono text-green-700">{eur(invoice.total_net_cents)}</span>
-            </div>
-          </div>
-        </div>
+        <InvoiceTotals invoice={invoice} />
 
         {/* Footer note */}
         <div className="px-8 py-4 text-[10px] leading-relaxed text-gray-500">

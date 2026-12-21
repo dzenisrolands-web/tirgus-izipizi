@@ -165,6 +165,14 @@ bankā. Pakalpojuma pieņemšana testā nav pierādījums reālai piegādei vai 
 Rezultātu JSON: `apps/tirgus/test-results/order-verification/results.json`;
 tas ir ignorēts testa artefakts, nevis apliecinājums produkcijas gatavībai.
 Atsevišķi finanšu testi: `npm run test:finance --workspace apps/tirgus`.
+Statistikas privātie dati tiek ielādēti tikai caur `/api/admin/statistics`,
+serverī pārbaudot Bearer sesiju un `app_metadata.is_super_admin`. Lapas
+`/admin/statistika` sākotnējais HTML/RSC ir tikai tukšs ielādes apvalks;
+pārlūka pāradresācija viena pati nav datu piekļuves aizsardzība.
+`npm run verify:statistics-ui --workspace apps/tirgus` būvē lietotni ar fiktīvu
+konfigurāciju un uz pagaidu lokāla servera pārbauda HTML, RSC un anonīmā API
+atbildes. Komanda atsakās darboties, ja checkout satur īstus `.env` failus;
+vajadzīgs tīrs izolēts checkout. Tā neveic pieprasījumus produkcijai.
 GitHub Actions definīcija `.github/workflows/order-verification.yml` palaiž šīs
 pārbaudes attiecīgos PR, izmaiņām `main` vai manuāli. Tā neizmanto produkcijas
 atslēgas, neprasa repozitorija secrets un neveic izvietošanu vai DB aktivizāciju.

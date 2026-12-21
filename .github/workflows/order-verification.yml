@@ -48,12 +48,19 @@ jobs:
         run: npm run verify:orders --workspace apps/tirgus
       - name: Typecheck
         run: npm run typecheck --workspace apps/tirgus
+      - name: Build and verify statistics HTML and RSC privacy
+        run: npm run verify:statistics-ui --workspace apps/tirgus
       - name: Lint verification and core finance code
         run: >-
           npm exec --workspace apps/tirgus -- eslint
           lib/commission.ts lib/checkout-items.ts lib/checkout-contract.ts
           lib/invoice/generate.ts lib/invoice/readiness.ts lib/invoice/period.ts
           lib/order-tracking-notifications.ts app/api/admin/invoice-readiness/route.ts
+          lib/admin-statistics.ts lib/admin-statistics-contract.ts
+          app/api/admin/statistics/route.ts app/admin/statistika/page.tsx
+          app/admin/statistika/statistics-view.tsx components/invoice-totals.tsx
+          'app/admin/rekini/[id]/page.tsx' 'app/dashboard/rekini/[id]/page.tsx'
+          scripts/verify-statistics-privacy.mjs
           tests/finance tests/order-verification
           playwright.finance.config.ts playwright.order-verification.config.ts
           --max-warnings 0
