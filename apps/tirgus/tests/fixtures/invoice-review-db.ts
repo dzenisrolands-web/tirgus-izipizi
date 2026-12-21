@@ -48,6 +48,12 @@ export async function reviewDatabase() {
       ('${reviewIds.other}',NULL,'Other fixture','Other Ltd',NULL,NULL,NULL,NULL,'other-fixture',true,'2.0','locker');
     INSERT INTO listings VALUES('${reviewIds.listing}',5);
   `);
+  // Supabase grants privileges to these roles automatically on new objects.
+  // Apply defaults before migration so tests cannot assume an empty ACL.
+  await db.exec(`
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon,authenticated,service_role;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon,authenticated,service_role;
+  `);
   await db.exec(readFileSync(resolve(process.cwd(), "../../supabase/migrations/202612210001_invoice_reviews.sql"), "utf8"));
   return db;
 }

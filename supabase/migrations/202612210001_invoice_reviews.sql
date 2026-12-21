@@ -1,5 +1,7 @@
 -- Prepared locally. Apply only after backup/rehearsal and coordinated release.
 BEGIN;
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '60s';
 CREATE TABLE public.invoice_review_periods (
   period_start date PRIMARY KEY,
   revision integer NOT NULL CHECK (revision > 0),
@@ -28,10 +30,10 @@ ALTER TABLE public.invoice_review_periods ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.invoice_review_holds ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.invoice_review_audit ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.invoice_review_periods, public.invoice_review_holds,
-  public.invoice_review_audit FROM PUBLIC, anon, authenticated;
+  public.invoice_review_audit FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT, INSERT, UPDATE ON public.invoice_review_periods, public.invoice_review_holds TO service_role;
 GRANT SELECT, INSERT ON public.invoice_review_audit TO service_role;
-REVOKE ALL ON SEQUENCE public.invoice_review_audit_id_seq FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON SEQUENCE public.invoice_review_audit_id_seq FROM PUBLIC, anon, authenticated, service_role;
 GRANT USAGE ON SEQUENCE public.invoice_review_audit_id_seq TO service_role;
 
 -- Source excludes buyer/contact/payment credentials. JSON equality covers all inputs,
@@ -232,4 +234,14 @@ REVOKE ALL ON FUNCTION public.invoice_review_snapshot(date),
   public.invoice_review_legacy_guard() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.invoice_review_snapshot(date),
   public.invoice_review_mutate(date,integer,text,text,uuid,text,jsonb,jsonb,jsonb,jsonb) TO service_role;
+-- Refuse to commit if inherited memberships/default ACLs defeat append-only audit.
+DO $$
+BEGIN
+  IF has_table_privilege('service_role','public.invoice_review_audit','UPDATE')
+    OR has_table_privilege('service_role','public.invoice_review_audit','DELETE')
+    OR has_table_privilege('service_role','public.invoice_review_audit','TRUNCATE')
+    OR has_sequence_privilege('service_role','public.invoice_review_audit_id_seq','UPDATE') THEN
+    RAISE EXCEPTION 'invoice_review_audit_privileges_not_restricted';
+  END IF;
+END $$;
 COMMIT;

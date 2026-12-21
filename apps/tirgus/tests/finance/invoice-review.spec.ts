@@ -88,8 +88,32 @@ test("actual migration installs service-only tables and rejects browser writes a
     await db.exec("RESET ROLE");
   }
   await db.exec("SET ROLE service_role");
-  await expect(db.exec("DELETE FROM invoice_review_audit")).rejects.toMatchObject({ code: "42501" });
+  for (const statement of ["UPDATE invoice_review_audit SET reason='changed'",
+    "DELETE FROM invoice_review_audit", "TRUNCATE invoice_review_audit"]) {
+    await expect(db.exec(statement)).rejects.toMatchObject({ code: "42501" });
+  }
   await db.exec("RESET ROLE");
+});
+test("Supabase default grants are reset to the intended table and sequence permissions", async () => {
+  for (const role of ["anon", "authenticated", "service_role"]) {
+    for (const table of ["invoice_review_periods", "invoice_review_holds", "invoice_review_audit"]) {
+      const { rows } = await db.query(`SELECT
+        has_table_privilege($1,$2,'SELECT') can_read,
+        has_table_privilege($1,$2,'INSERT') can_insert,
+        has_table_privilege($1,$2,'UPDATE') can_update,
+        has_table_privilege($1,$2,'DELETE') can_delete,
+        has_table_privilege($1,$2,'TRUNCATE') can_truncate`, [role, `public.${table}`]);
+      expect(rows[0]).toEqual({
+        can_read: role === "service_role", can_insert: role === "service_role",
+        can_update: role === "service_role" && table !== "invoice_review_audit",
+        can_delete: false, can_truncate: false,
+      });
+    }
+    const { rows } = await db.query(`SELECT
+      has_sequence_privilege($1,'public.invoice_review_audit_id_seq','USAGE') can_use,
+      has_sequence_privilege($1,'public.invoice_review_audit_id_seq','UPDATE') can_rewrite`, [role]);
+    expect(rows[0]).toEqual({ can_use: role === "service_role", can_rewrite: false });
+  }
 });
 test("automatic generation also uses the atomic writer and audits its committed draft", async () => {
   await seedReviewOrder(db, [item()]);
