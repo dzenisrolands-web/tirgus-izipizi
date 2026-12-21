@@ -5,6 +5,7 @@
   "scripts": {
     "test:finance": "playwright test --config=playwright.finance.config.ts",
     "verify:orders": "playwright test --config=playwright.order-verification.config.ts",
+    "verify:statistics-ui": "node scripts/verify-statistics-privacy.mjs --build",
     "tracking:sql": "node ../../supabase/deployments/order-tracking/generate.mjs",
     "tracking:sql:check": "node ../../supabase/deployments/order-tracking/generate.mjs --check",
     "tracking:rehearsal": "node ../../supabase/deployments/order-tracking/rehearsal/local.mjs",
