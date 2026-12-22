@@ -1,11 +1,13 @@
 import locations from "./locker-locations.json";
 
-/** Only add operator-approved originals, stored locally, for this exact site. */
+/** Local site photos, or explicitly labeled operator illustrations, with source attribution. */
 export type LockerPhoto = {
   src: string;
   alt: string;
   credit: string;
   sourceUrl: string;
+  illustrative?: boolean;
+  objectPosition?: string;
 };
 
 export type Locker = {
@@ -32,7 +34,7 @@ export function lockerMapUrl(locker: Locker): string {
   return `https://www.google.com/maps/search/?${new URLSearchParams({ api: "1", query })}`;
 }
 
-/** Do not hotlink Google user photos or accept an uncredited/remote asset. */
+/** Display local assets only; source links are attribution, not remote image hotlinks. */
 export function approvedLockerPhoto(photo: LockerPhoto | undefined): LockerPhoto | undefined {
   if (!photo || typeof photo.src !== "string" || typeof photo.alt !== "string"
     || typeof photo.credit !== "string" || typeof photo.sourceUrl !== "string"

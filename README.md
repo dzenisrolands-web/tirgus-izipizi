@@ -49,12 +49,21 @@ adrese un `coming_soon` šai vietai vairs netiek lietoti. Informācija pārbaud�
 tarifi nav mainīti. Loģistikas DB `pakomati`/nodalījumu ieraksti ar šo maiņu
 netiek izveidoti vai automātiski sasaistīti.
 
-Pakomāta `photo` drīkst norādīt tikai konkrētās vietas apstiprinātu oriģinālu:
-lokālu `src` zem `public/images/lockers/`, aprakstošu `alt`, autoru `credit`
-un HTTPS `sourceUrl`. Google profilā redzamību neuzskatīt par atļauju kopēt
-citu lietotāju foto. Bez apstiprināta foto vai ielādes kļūdas gadījumā kartīte
-rāda skaidru vietturi; Maps saite izmanto adresi, nevis minētas koordinātas.
-Šajā izmaiņā reāls Mārupes foto vēl nav pievienots.
+Pakomāta `photo` norāda lokālu `src` zem `public/images/lockers/`, aprakstošu
+`alt`, avota nosaukumu `credit` un HTTPS `sourceUrl`. Attēli netiek karsti
+sasaistīti ar Google CDN; sākotnējie avoti un iegūšanas datums glabājas
+`public/images/lockers/sources.json`. Avota norāde nav fotogrāfa autorības
+apgalvojums vai vispārēja atļauja izmantot citus Google attēlus.
+
+Mārupei, Siguldai, Salaspilij un Āgenskalna tirgum pievienotas konkrēto pakomātu
+bildes, Ikšķilei — saņemšanas punkta veikala “Labumu bode” interjera attēls.
+Brīvības ielas, Ilūkstes ielas un Dundagas kartītēs lietots IziPizi mājaslapas
+kopīgais attēls ar `illustrative:true` un redzamu atzīmi “Ilustratīvs attēls”,
+nevis citas vietas foto. Bez derīga attēla vai ielādes kļūdas gadījumā saglabāts
+godīgs vietturis. Maps saite izmanto adresi, nevis minētas koordinātas.
+
+Piegādes lapā ir viens pakomātu kartīšu saraksts; tarifu blokā ir tikai saite
+uz šo sadaļu, nevis otrs adrešu saraksts.
 
 Izolētā checkout bez `.env` failiem iespējama savienota lokālā pārbaude:
 

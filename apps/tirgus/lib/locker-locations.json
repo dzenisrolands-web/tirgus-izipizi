@@ -1,11 +1,17 @@
 [
-  { "id": "brivibas", "name": "Brīvības iela 253", "address": "Brīvības iela 253 / NESTE", "city": "Rīga", "hours": "24/7" },
-  { "id": "salaspils", "name": "Salaspils", "address": "Zviedru iela 1C / NESTE", "city": "Salaspils", "hours": "24/7" },
-  { "id": "agenskalna", "name": "Āgenskalna tirgus", "address": "Nometņu iela 64 / Tirgus", "city": "Rīga", "hours": "24/7" },
+  { "id": "brivibas", "name": "Brīvības iela 253", "address": "Brīvības iela 253 / NESTE", "city": "Rīga", "hours": "24/7",
+    "photo": { "src": "/images/lockers/izipizi-illustration.webp", "alt": "IziPizi pakomāta nodalījumi — ilustratīvs attēls", "credit": "IziPizi.lv", "sourceUrl": "https://www.izipizi.lv/pakomati", "illustrative": true } },
+  { "id": "salaspils", "name": "Salaspils", "address": "Zviedru iela 1C / NESTE", "city": "Salaspils", "hours": "24/7",
+    "photo": { "src": "/images/lockers/salaspils.webp", "alt": "Salaspils IziPizi pakomāts Zviedru ielā 1C", "credit": "Google Maps", "sourceUrl": "https://www.google.com/maps?cid=15182052041727528285" } },
+  { "id": "agenskalna", "name": "Āgenskalna tirgus", "address": "Nometņu iela 64 / Tirgus", "city": "Rīga", "hours": "24/7",
+    "photo": { "src": "/images/lockers/agenskalna.webp", "alt": "IziPizi pakomāts pie Āgenskalna tirgus", "credit": "Google Maps", "sourceUrl": "https://www.google.com/maps?cid=2319096403222568526" } },
   { "id": "tukums", "name": "Tukuma tirgus", "address": "J. Raiņa iela 30 / Tirgus", "city": "Tukums", "hours": "24/7" },
-  { "id": "dundaga", "name": "Dundagas tirgus", "address": "Pils 3B / Tirgus", "city": "Dundaga", "hours": "24/7", "pickup_only": true },
-  { "id": "ikskile", "name": "Ikšķile", "address": "Daugavas iela 63 / Labumu bode", "city": "Ikšķile", "hours": "10:00–20:00" },
-  { "id": "iukstes", "name": "Ilūkstes iela 40A", "address": "Ilūkstes iela 40A", "city": "Rīga", "hours": "24/7" },
+  { "id": "dundaga", "name": "Dundagas tirgus", "address": "Pils 3B / Tirgus", "city": "Dundaga", "hours": "24/7", "pickup_only": true,
+    "photo": { "src": "/images/lockers/izipizi-illustration.webp", "alt": "IziPizi pakomāta nodalījumi — ilustratīvs attēls", "credit": "IziPizi.lv", "sourceUrl": "https://www.izipizi.lv/pakomati", "illustrative": true } },
+  { "id": "ikskile", "name": "Ikšķile", "address": "Daugavas iela 63 / Labumu bode", "city": "Ikšķile", "hours": "10:00–20:00",
+    "photo": { "src": "/images/lockers/ikskile.webp", "alt": "Ikšķiles saņemšanas punkta veikala Labumu bode interjers", "credit": "Google Maps", "sourceUrl": "https://www.google.com/maps?cid=7775652998887324800" } },
+  { "id": "iukstes", "name": "Ilūkstes iela 40A", "address": "Ilūkstes iela 40A", "city": "Rīga", "hours": "24/7",
+    "photo": { "src": "/images/lockers/izipizi-illustration.webp", "alt": "IziPizi pakomāta nodalījumi — ilustratīvs attēls", "credit": "IziPizi.lv", "sourceUrl": "https://www.izipizi.lv/pakomati", "illustrative": true } },
   { "id": "saga", "name": "TC Saga", "address": "Stirnu iela 14 / TC Saga", "city": "Rīga", "hours": "24/7", "coming_soon": true },
   {
     "id": "business_garden",
@@ -16,9 +22,17 @@
     "hours": "24/7",
     "locationNote": "Starp DEPO un Business Garden.",
     "informationSource": "https://www.izipizi.lv/pakomati",
-    "verifiedOn": "2026-12-22"
+    "verifiedOn": "2026-12-22",
+    "photo": {
+      "src": "/images/lockers/business_garden.webp",
+      "alt": "Mārupes IziPizi pakomāts Vērdiņu ielā 3",
+      "credit": "Google Maps",
+      "sourceUrl": "https://www.google.com/maps?cid=7773152728809215379",
+      "objectPosition": "50% 75%"
+    }
   },
-  { "id": "sigulda", "name": "Sigulda", "address": "Rūdolfa Blaumaņa iela 2", "city": "Sigulda", "hours": "24/7" },
+  { "id": "sigulda", "name": "Sigulda", "address": "Rūdolfa Blaumaņa iela 2", "city": "Sigulda", "hours": "24/7",
+    "photo": { "src": "/images/lockers/sigulda.webp", "alt": "Siguldas IziPizi pakomāts Rūdolfa Blaumaņa ielā 2", "credit": "Google Maps", "sourceUrl": "https://www.google.com/maps?cid=3582423007414137827" } },
   { "id": "tinuzi", "name": "Tinūžu NESTE", "address": "Siguldas šoseja / NESTE", "city": "Tinūži", "hours": "24/7", "coming_soon": true },
   { "id": "kekava", "name": "Ķekavas NESTE", "address": "Rīgas iela / NESTE", "city": "Ķekava", "hours": "24/7", "coming_soon": true }
 ]
