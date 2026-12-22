@@ -1,12 +1,14 @@
 # IziPizi monorepo
 
-Turborepo ar npm workspaces. Visas lietotnes dala vienu Supabase projektu.
+Turborepo ar npm workspaces. Tirgus izmanto esošo Supabase projektu;
+partneru kabineta ieviešanas pamats vēl nelasa datubāzi.
 
 ## Struktūra
 
 ```
 apps/
   tirgus/     Marketplace — tirgus.izipizi.lv (ražošanā)
+  kabinets/   Partneru prelaunch pamats — izvietots Vercel, auth/dati nav aktivizēti
 packages/
   db/         Supabase klienti un ģenerētie tipi
   auth/       Lomu palīgfunkcijas
@@ -33,7 +35,129 @@ Vienai lietotnei:
 npm run dev --workspace=@izipizi/tirgus
 ```
 
-## Vides mainīgie
+## Partneru ieeja un kabineta apakšdomēns
+
+`apps/kabinets` ir atsevišķs Next.js 16 / React 19 workspace — ne tirgus
+`/profils` aizvietotājs. Šajā posmā tas ir skaidri marķēts **prelaunch** pamats
+ar `/`, `/login` un `/registreties` informācijas lapām. Tas nepieņem paroles,
+neveido kontus un nelasa finanšu datus. `/api/readiness` atgriež 503 un
+`ready:false`; tas nav aktīvs, autorizēts partneru portāls.
+
+Pēc kopīgās atkarību instalēšanas:
+
+```powershell
+npm run dev --workspace @izipizi/kabinets
+npm run build --workspace @izipizi/kabinets
+npm run check:hosting --workspace @izipizi/kabinets
+```
+
+Lokālais kabineta ports ir 3012. `check:hosting` pārbauda konfigurācijas
+saskaņu, nevis izveido hostingu. Papildu `-- --dns` veic tikai DNS apskati un
+atgriež 2, jo pats par sevi neapliecina Vercel projekta piesaisti/TLS/auth.
+
+`apps/kabinets/hosting.json` ir operatora manifests, ne automātiski Vercel
+piemērots DNS apraksts. Vercel projekts ir izveidots ar šādu konfigurāciju:
+- Project: `izipizi-kabinets`; avota repo `dzenisrolands-web/tirgus-izipizi`.
+- Root Directory: **`apps/kabinets`**, nevis repo sakne vai `apps/tirgus`.
+- Framework Next.js, Node 24.x; kopīgais root lockfile.
+- Plānotais production Git zars ir `main`; jaunā projekta automātiskā GitHub
+  izvietošana vēl nav pieslēgta. Pašreizējais izvietojums veikts ar CLI no
+  publicētā `feat/partner-entry` zara.
+- Domēns **`kabinets.izipizi.lv`** ir piesaistīts projektam, bet DNS vēl
+  nenovirza uz šo izvietojumu; skatīt zemāk pārbaudīto stāvokli.
+
+DNS pārvalda trešā puse.
+Nemainīt apex, www, e-pastu ierakstus vai nameserverus. Pievienot tikai
+konkrētā kabineta hosta ierakstu pēc aktuālajām Vercel norādēm; tad pārbaudīt
+domēna verifikāciju, sertifikātu un faktisko piesaisti pareizajam projektam.
+Šie faili nerada projektu vai DNS ierakstu, un `.vercel/project.json` ar
+izdomātiem ID nav jāveido. Šim prelaunch posmam Supabase/service atslēgas
+nav vajadzīgas — nekopēt tirgus noslēpumus jaunajā projektā.
+
+### Publicēšanas stāvoklis — pārbaudīts 2026-12-22 (UTC)
+
+Vercel komanda: `dzenisrolands-7290s-projects`. Abas lietotnes izvietotas no
+atsevišķām tīrām repozitoriju kopijām; tirgus projekts nav pārsaistīts vai
+pārizvietots šo partneru lapu publicēšanas ietvaros.
+
+- **Publiskā partneru lapa:** [izipizi-web.vercel.app/partneriem](https://izipizi-web.vercel.app/partneriem).
+  Esošais projekts `izipizi-web`, production statuss **Ready**, HTTP 200.
+  Avots: atsevišķais `dzenisrolands-web/izipizi-web` repo,
+  `feat/partner-entry`, komits `3b882e258ae4926eb3a61afaa7d7f814fa7f1413`.
+  Izvietojums: `dpl_C4g7eEnHPZDsxy8cjoeSMcoPYePH`.
+- **Kabineta prelaunch lapa:** [izipizi-kabinets.vercel.app](https://izipizi-kabinets.vercel.app).
+  Jaunais projekts `izipizi-kabinets`, production statuss **Ready**.
+  Avots: šī repo `feat/partner-entry`,
+  komits `21c4aae02d3524951938d02e822053cb780cf0b9`.
+  Izvietojums: `dpl_HduvhCYqBG8mHc7gEV4b4bzEprxi`.
+  `/`, `/login` un `/registreties` atgriež HTTP 200. Pārbaudītas HTML galvenes
+  `X-Robots-Tag: noindex, nofollow, noarchive`, `X-Frame-Options: DENY` un
+  `X-Content-Type-Options: nosniff`.
+- **Gatavība:** kabineta Vercel adreses `/api/readiness` paredzēti atgriež
+  HTTP **503** ar `ready:false`, `stage:"prelaunch"`,
+  `authenticationEnabled:false`, `partnerDataConnected:false`.
+  Tas nav būves bojājums un nav pabeigtas autorizācijas vai finanšu portāla
+  apliecinājums. Nav aktivizētas partneru DB migrācijas vai maksājumi.
+- **Kabineta domēns vēl nav gatavs:** lai gan Vercel alias
+  `kabinets.izipizi.lv` ir piešķirts, Vercel DNS API rāda `misconfigured:true`
+  un A vērtību `85.31.101.215`. Publiska HTTPS pārbaude atver citu lietotni
+  ar virsrakstu `IziPiziAPP`; arī `/api/readiness` atgriež HTTP 200 HTML,
+  nevis jaunā kabineta JSON. Tāpēc HTTP 200 vai alias esamība viena pati
+  nav pareizas piesaistes pierādījums.
+- **Pamata vietnes pāreja nav veikta:** `www.izipizi.lv` CNAME joprojām ir
+  `www175.wixdns.net` (Wix). `www` nav pārvietots uz `izipizi-web`;
+  pagaidām partneriem izmantojama iepriekš norādītā Vercel partneru lapas adrese.
+
+### Atlikušie DNS un publicēšanas soļi
+
+1. `izipizi.lv` DNS pārvaldniekā tikai hostam **`kabinets`** pievienot CNAME
+   uz **`5720a9397c2e523b.vercel-dns-016.com.`** — tas ir pārbaudes brīdī
+   Vercel API ieteiktais mērķis. Pirms labošanas pārbaudīt aktuālās Vercel
+   projekta Domains norādes. Ja šim precīzajam hostam ir konfliktējoši
+   A/AAAA/CNAME ieraksti, aizstāt tikai tos; neaiztikt wildcard, apex, www,
+   pasta ierakstus vai nameserverus. Šajā darbā DNS ieraksti nav mainīti.
+2. Pēc DNS izplatīšanās pārbaudīt HTTPS sertifikātu un to, ka pielāgotais
+   domēns rāda tieši šo prelaunch lietotni, nevis tikai atbild ar HTTP 200:
+
+   ```powershell
+   vercel domains inspect kabinets.izipizi.lv --scope dzenisrolands-7290s-projects
+   curl.exe -i https://kabinets.izipizi.lv/api/readiness
+   ```
+
+   Šajā posmā pareizā API atbilde ir HTTP 503 ar iepriekš minēto prelaunch JSON.
+3. Pēc atsevišķas koda pārskatīšanas un apvienošanas `main` pieslēgt kabineta
+   projekta GitHub repo, saglabājot Root Directory `apps/kabinets`. Šī README
+   komitēšana pati neapvieno zarus vai neieslēdz automātisku izvietošanu.
+4. `www` pāreju no Wix plānot atsevišķi pēc visas jaunās vietnes pārbaudes.
+   Tirgus uzaicinājumus neieslēgt, kamēr
+   `https://www.izipizi.lv/partneriem` nerāda paredzēto publicēto lapu.
+
+Publiskā lapa `/partneriem` atrodas **atsevišķajā `izipizi-web` repozitorijā**.
+Tur `web/partneriem-status.json` noklusēti ir `cabinetReady:false`; kabineta
+pieslēgšanās saite paliek paslēpta. Esošais e-pasta/tālruņa saziņas ceļš
+darbojas bez formas vai izdomāta “nosūtīts” paziņojuma. Gatavības karodziņu
+neieslēgt tikai tāpēc, ka šis prelaunch pamats ir uzbūvēts: vispirms vajadzīgs
+pārskatīts datu/auth slānis un partneru izolācijas pārbaudes.
+
+Tirgus sākumlapas/kājenes aicinājumus kontrolē būves mainīgais
+`NEXT_PUBLIC_PARTNERS_PAGE_ENABLED=true`. Tas ir **izslēgts pēc noklusējuma**;
+ieslēgt tikai pēc `https://www.izipizi.lv/partneriem` publicēšanas un pārbaudes.
+Saites satur tikai statiskus UTM. Aicinājumi nav redzami grozā, apmaksā,
+autorizācijas, admina, pārdevēja paneļa un privātās izsekošanas maršrutos.
+DNS pāreja, partneru auth/DB slānis un pilnais finanšu kabinets nav aktivizēti.
+
+```powershell
+npm run verify:partner-entry-ui --workspace apps/tirgus -- --build
+# Papildus jaunās statiskās vietnes pārbaudei norādīt lokālo web/ mapi:
+# --marketing-root "C:\private\izipizi-web\web"
+```
+
+Rīks izmanto tikai loopback serverus, fiktīvu tirgus konfigurāciju un
+pārtvertus publiskos datus. Ar `--build` pārbūvē fiktīvu tirgu un kabinetu;
+CI `--build-cabinet` izmanto jau izveidoto partners-preview tirgus būvi.
+Tas neapliecina produkcijas domēna vai autorizētā kabineta gatavību.
+
+## Vides mainīgie (tirgus)
 
 Lietotne sagaida:
 

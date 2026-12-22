@@ -3,6 +3,7 @@ process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.invalid";
 process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "dummy-publishable";
 process.env.SUPABASE_SECRET_KEY = "nonfunctional-tracking-service";
 process.env.NEXT_PUBLIC_SITE_URL = "https://example.invalid";
+process.env.NEXT_PUBLIC_PARTNERS_PAGE_ENABLED = "false";
 process.env.ORDER_TRACKING_SECRET = "nonfunctional-tracking-key-not-for-production";
 process.env.ORDER_TRACKING_ENABLED = "true";
 process.env.ORDER_TRACKING_SCHEMA_READY = "true";
