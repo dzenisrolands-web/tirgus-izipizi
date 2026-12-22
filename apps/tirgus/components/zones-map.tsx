@@ -1,8 +1,6 @@
 import { ZONE_PRICING, postalCodesByZone, DELIVERY_PRICE_SOURCE } from "@/lib/postal-zones";
 import { BUYER_LOCKER_FEE_CENTS } from "@/lib/delivery-policy";
-import { openLockers } from "@/lib/locker-policy";
 import { formatPrice } from "@/lib/utils";
-import { lockerMapUrl } from "@/lib/lockers";
 
 /** Postcode coverage, not hand-drawn polygons or unverified driving distances. */
 export function ZonesMap() {
@@ -57,25 +55,14 @@ export function ZonesMap() {
         <a href={DELIVERY_PRICE_SOURCE} target="_blank" rel="noopener noreferrer" className="underline">Publicēto NET tarifu avots</a>.
       </p>
       <div className="border-t border-gray-100 pt-4">
-        <h4 className="text-sm font-bold text-gray-900">Atvērtas pārtikas pakomātu vietas</h4>
+        <h4 className="text-sm font-bold text-gray-900">Saņemšana pārtikas pakomātā</h4>
         <p className="mt-1 text-xs text-gray-600">
           {formatPrice(BUYER_LOCKER_FEE_CENTS / 100)} vienreiz par ražotāju un saņemšanas vietu,
           arī divām temperatūrām. Tas ir tirgus pircēja tarifs, nevis izmēru vai starppakomātu cenu tabula.
         </p>
-        <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-          {openLockers.map(locker => (
-            <li key={locker.id} className="rounded-xl bg-gray-50 p-3 text-xs">
-              <p className="font-semibold text-gray-900">{locker.name}</p>
-              <p className="mt-1 text-gray-500">{locker.address} · {locker.city}</p>
-              {locker.locationNote && <p className="mt-1 text-gray-500">{locker.locationNote}</p>}
-              <p className="mt-1 text-gray-600">{locker.hours}</p>
-              <a href={lockerMapUrl(locker)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block font-semibold text-brand-700 underline">
-                Atvērt kartē
-              </a>
-              {locker.pickup_only && <p className="mt-1 text-amber-800">Tikai vietēja saņemšana — visiem pasūtījuma ražotājiem šai vietai jābūt norādītai nodošanai.</p>}
-            </li>
-          ))}
-        </ul>
+        <a href="#pakomati" className="mt-3 inline-block text-xs font-semibold text-brand-700 underline">
+          Skatīt pakomātus un atrašanās vietas →
+        </a>
       </div>
     </div>
   );

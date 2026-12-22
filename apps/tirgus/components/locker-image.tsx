@@ -10,7 +10,7 @@ export function LockerImage({ locker }: { locker: Locker }) {
   const photo = approvedLockerPhoto(locker.photo);
   if (!photo || failedSrc === photo.src) {
     return (
-      <div data-locker-image="placeholder" className="flex h-28 items-center justify-between gap-4 bg-gradient-to-br from-brand-50 via-white to-purple-50 px-5">
+      <div data-locker-image="placeholder" className="flex aspect-[5/3] w-full items-center justify-between gap-4 bg-gradient-to-br from-brand-50 via-white to-purple-50 px-5">
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-widest text-brand-700">IziPizi</p>
           <p className="mt-1 text-sm font-semibold text-gray-800">{locker.city}</p>
@@ -21,13 +21,15 @@ export function LockerImage({ locker }: { locker: Locker }) {
     );
   }
   return (
-    <figure data-locker-image="photo">
-      <div className="relative h-36">
+    <figure data-locker-image={photo.illustrative ? "illustration" : "photo"}>
+      <div className="relative aspect-[5/3] w-full overflow-hidden bg-gray-50">
         <Image src={photo.src} alt={photo.alt} fill sizes="(max-width: 640px) 100vw, 33vw"
-          className="object-cover" onError={() => setFailedSrc(photo.src)} />
+          className="object-cover" style={{ objectPosition: photo.objectPosition ?? "center" }}
+          onError={() => setFailedSrc(photo.src)} />
       </div>
       <figcaption className="px-4 py-1 text-[10px] text-gray-500">
-        Foto: <a href={photo.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">{photo.credit}</a>
+        {photo.illustrative ? "Ilustratīvs attēls · " : ""}Avots:{" "}
+        <a href={photo.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">{photo.credit}</a>
       </figcaption>
     </figure>
   );

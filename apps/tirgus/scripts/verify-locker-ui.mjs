@@ -86,10 +86,22 @@ try {
     await expect(card).toHaveCount(1);
     await expect(card).toContainText("Vērdiņu iela 3");
     await expect(card).toContainText("Starp DEPO un Business Garden.");
-    await expect(card.locator('[data-locker-image="placeholder"]')).toBeVisible();
+    await expect(card.locator('[data-locker-image="photo"]')).toBeVisible();
+    await expect(page.locator('#zonas').getByText("Mārupes pakomāts", { exact: true })).toHaveCount(0);
+    const locationCards = page.locator('#pakomati [data-locker-id]');
+    await expect(locationCards).toHaveCount(8);
+    for (const location of await locationCards.all()) {
+      const image = location.locator("img");
+      await expect(image).toHaveCount(1);
+      await image.scrollIntoViewIfNeeded();
+      await expect.poll(() => image.evaluate(element => element.complete && element.naturalWidth > 0)).toBe(true);
+    }
     const map = new URL(await card.getByRole("link", { name: /Atvērt kartē/ }).getAttribute("href"));
     expect(map.searchParams.get("query")).toBe("Vērdiņu iela 3, Mārupe, LV-2167, Latvija");
-    if (screenshots) await card.screenshot({ path: resolve(captureFolder, `marupe-${viewport.width}.png`) });
+    if (screenshots) {
+      await card.screenshot({ path: resolve(captureFolder, `marupe-${viewport.width}.png`) });
+      await page.locator("#pakomati").screenshot({ path: resolve(captureFolder, `locations-${viewport.width}.png`) });
+    }
     await card.getByRole("link", { name: /Izvēlēties produktus/ }).click();
     await expect(page).toHaveURL(/\/catalog\?delivery=locker$/);
     await expect(page.getByText("Mārupes pārbaudes produkts", { exact: true })).toBeVisible();
@@ -125,7 +137,7 @@ try {
     if (screenshots) await page.screenshot({ path: resolve(captureFolder, `confirmation-${viewport.width}.png`), fullPage: true });
     expect(forbiddenWrites).toEqual([]);
     expect(errors).toEqual([]);
-    results.push({ viewport, correctMarupeAddress: true, mapsLink: true, honestPhotoFallback: true,
+    results.push({ viewport, correctMarupeAddress: true, mapsLink: true, allEightImagesLoaded: true, duplicateListAbsent: true,
       catalogToCart: true, canonicalQuoteAndConfirmation: true, realOrderCreated: false });
     await context.close();
   }

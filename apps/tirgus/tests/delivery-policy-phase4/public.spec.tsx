@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { load } from "cheerio";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 import { ZonesMap } from "../../components/zones-map";
 import { FoundResult, NotFoundResult } from "../../components/postal-zone-lookup";
 import Delivery from "../../app/piegade/page";
@@ -18,6 +18,7 @@ import { StorageTypesProvider } from "../../lib/storage-types-context";
 import { openLockers, getOpenLocker } from "../../lib/locker-policy";
 import { LockerCard } from "../../components/locker-card";
 import LockersPage from "../../app/lockers/page";
+import { approvedLockerPhoto } from "../../lib/lockers";
 
 const originalFetch = globalThis.fetch;
 test.beforeEach(() => {
@@ -49,12 +50,50 @@ test("postcode table renders the same gross matrix with no fictional geographic 
     for (const code of postalCodesByZone(zone)) expect($("details").text()).toContain(`LV-${code}`);
   }
   expect($("body").text()).not.toContain("Tukuma tirgus");
-  expect($("body").text()).toContain("Ilūkstes");
+  expect($('a[href="#pakomati"]')).toHaveLength(1);
+  expect($("li")).toHaveLength(0);
   expect($("body").text()).not.toContain("km");
   expect($("body").text()).toContain("Tarifa aprēķins nav pārvadātāja maršruta");
   expect($("body").text()).toContain("arī divām temperatūrām");
   expect(source("components/zones-map.tsx")).not.toContain("leaflet");
   expect(source("components/zones-map.tsx")).not.toContain("POLYGON");
+});
+
+test("every open location has a local WebP and attribution; illustrative assets are clearly labeled", () => {
+  const $ = render(<Delivery />);
+  const sources = JSON.parse(source("public/images/lockers/sources.json")) as Array<{
+    filename: string; sourceUrl: string; sourceImageUrl: string; credit: string; illustrative: boolean;
+  }>;
+  for (const locker of openLockers) {
+    const photo = approvedLockerPhoto(locker.photo);
+    expect(photo, locker.id).toBeTruthy();
+    if (!photo) throw new Error("Missing locker image");
+    const bytes = readFileSync(resolve(__dirname, "../..", "public" + photo.src));
+    expect(bytes.toString("ascii", 0, 4)).toBe("RIFF");
+    expect(bytes.toString("ascii", 8, 12)).toBe("WEBP");
+    expect(bytes.length).toBeLessThan(250_000);
+    const attribution = sources.find(item => item.filename === basename(photo.src));
+    expect(attribution).toMatchObject({
+      sourceUrl: photo.sourceUrl, credit: photo.credit, illustrative: photo.illustrative === true,
+    });
+    const card = $(`[data-locker-id="${locker.id}"]`);
+    expect(card.find("img")).toHaveLength(1);
+    expect(card.find("figcaption a").attr("href")).toBe(photo.sourceUrl);
+    if (photo.illustrative) {
+      expect(card.find('[data-locker-image="illustration"]')).toHaveLength(1);
+      expect(card.find("figcaption").text()).toContain("Ilustratīvs attēls");
+    } else {
+      expect(card.find('[data-locker-image="photo"]')).toHaveLength(1);
+      expect(card.find("figcaption").text()).not.toContain("Ilustratīvs attēls");
+    }
+  }
+});
+
+test("a location with no approved photo still has an honest fallback", () => {
+  const $ = render(<LockerCard locker={{ ...getOpenLocker("business_garden")!, photo: undefined }} />);
+  expect($('[data-locker-image="placeholder"]')).toHaveLength(1);
+  expect($("img")).toHaveLength(0);
+  expect($("body").text()).toContain("Vietas foto vēl nav pievienots");
 });
 
 test("home, delivery and help display current per-producer prices instead of ambient or doubled-locker tariffs", async () => {
@@ -105,7 +144,7 @@ test("llms publishes current tariff ranges and exact coverage without changing c
   expect(body).toContain("Ilūkstes");
 });
 
-test("public location pages share Marupe details, truthful photo fallback and real Maps links", () => {
+test("public location pages share Marupe details, its real photo and Maps links", () => {
   for (const node of [<Delivery key="delivery" />, <LockersPage key="lockers" />]) {
     const $ = render(node);
     const card = $('[data-locker-id="business_garden"]');
@@ -113,8 +152,9 @@ test("public location pages share Marupe details, truthful photo fallback and re
     for (const value of ["Mārupes pakomāts", "Vērdiņu iela 3", "Mārupe", "LV-2167", "24/7", "DEPO", "Business Garden"]) {
       expect(card.text()).toContain(value);
     }
-    expect(card.find('[data-locker-image="placeholder"]')).toHaveLength(1);
-    expect(card.find("img")).toHaveLength(0);
+    expect(card.find('[data-locker-image="photo"]')).toHaveLength(1);
+    expect(card.find("img")).toHaveLength(1);
+    expect(card.find("img").attr("alt")).toBe(getOpenLocker("business_garden")!.photo!.alt);
     expect(card.find('a[href="/catalog?delivery=locker"]')).toHaveLength(1);
     expect(card.find('a[href*="city="]')).toHaveLength(0);
     const map = new URL(card.find('a[aria-label^="Atvērt kartē"]').attr("href")!);
@@ -129,8 +169,11 @@ test("home totals, postcode information and llms use the current open registry",
   const $ = render(await Home());
   expect($("body").text()).toContain(`Saņem kādā no ${openLockers.length} atvērtajām vietām`);
   const zones = render(<ZonesMap />)("body").text();
-  expect(zones).toContain("Mārupes pakomāts");
-  expect(zones).toContain("Vērdiņu iela 3");
+  expect(zones).not.toContain("Mārupes pakomāts");
+  expect(zones).not.toContain("Vērdiņu iela 3");
+  const delivery = render(<Delivery />);
+  expect(delivery('[data-locker-id]')).toHaveLength(openLockers.length);
+  expect(delivery("body").text().match(/Vērdiņu iela 3/g)).toHaveLength(1);
   const body = await (await llms()).text();
   expect(body).toContain(`currently ${openLockers.length} open locations`);
   expect(body).toContain("Mārupes pakomāts / Vērdiņu iela 3, Mārupe (24/7)");
