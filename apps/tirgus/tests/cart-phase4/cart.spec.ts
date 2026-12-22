@@ -19,6 +19,8 @@ import { VariantSelector } from "../../components/variant-selector";
 import { RecipeAddToCart } from "../../components/recipe-add-to-cart";
 import { CartPage } from "../../components/cart-page";
 import { listings, type Listing } from "../../lib/mock-data";
+import { getOpenLocker } from "../../lib/locker-policy";
+import { LockerImage } from "../../components/locker-image";
 
 const origin = "https://example.invalid";
 const jsxRuntime = createRequire(__filename)("playwright/jsx-runtime");
@@ -579,6 +581,39 @@ test("actual cart row SSR links listing identity rather than a composite SKU key
   expect(html).toContain('href="/listing/listing-a"');
   expect(html).not.toContain('href="/listing/listing-a-v1"');
 });
+test("Marupe can be selected and restored under its existing ID through explicit confirmation", async () => {
+  backend = (url, init) => url.pathname === "/api/checkout/quote"
+    ? Response.json({ ok: true, quote: quoted(JSON.parse(String(init.body))) })
+    : Response.json(url.pathname === "/api/best-sellers" ? {} : []);
+  const { page, sync } = await cartPage({ lockerId: "" });
+  const radio = elements(page.output).find(element => element.type === "input" && element.props.name === "locker" && element.props.value === "business_garden");
+  expect(radio).toBeTruthy();
+  (radio!.props.onChange as () => void)();
+  await sync(); await sync();
+  expect(text(page.output)).toContain("Vērdiņu iela 3");
+  expect(text(page.output)).toContain("Starp DEPO un Business Garden.");
+  expect(JSON.parse(storage.get("checkout_draft")!).lockerId).toBe("business_garden");
+  click(page.output, "Apstiprināt"); await sync();
+  expect(text(page.output)).toContain("Pārskats un apmaksa");
+  expect(text(page.output)).toContain("Mārupes pakomāts");
+  expect(text(page.output)).toContain("Vērdiņu iela 3");
+  expect(requests.some(call => call.url.pathname === "/api/checkout/create-session")).toBe(false);
+  const restored = await cartPage({ lockerId: "business_garden" });
+  expect(elements(restored.page.output).some(element => element.props.value === "business_garden" && element.props.checked)).toBe(true);
+});
+
+test("a failed approved local locker photo falls back without changing the selected location", async () => {
+  const locker = { ...getOpenLocker("business_garden")!, photo: {
+    src: "/images/lockers/marupe.webp", alt: "Mārupes pakomāts", credit: "IziPizi", sourceUrl: "https://www.izipizi.lv/pakomati",
+  } };
+  const runner = run(() => LockerImage({ locker }));
+  const image = elements(runner.output).find(element => typeof element.props.onError === "function")!;
+  (image.props.onError as () => void)(); await runner.flush();
+  expect(elements(runner.output).some(element => element.props["data-locker-image"] === "placeholder")).toBe(true);
+  expect(text(runner.output)).toContain("Vietas foto vēl nav pievienots");
+  expect(text(runner.output)).toContain("Mārupe");
+});
+
 test("SSR renders cart/provider safely without local storage or a live quote", () => {
   Reflect.deleteProperty(globalThis, "localStorage");
   const html = renderToStaticMarkup(React.createElement(CartProvider, null,

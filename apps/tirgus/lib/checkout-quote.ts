@@ -89,6 +89,8 @@ function deliverySelection(body: Record<string, unknown>): { method: DeliveryMet
     const locker = getOpenLocker(id);
     if (locker) Object.assign(info, {
       locker_id: locker.id, locker_name: locker.name, locker_address: locker.address, locker_city: locker.city,
+      ...(locker.postalCode ? { locker_postal_code: locker.postalCode } : {}),
+      ...(locker.locationNote ? { locker_location_note: locker.locationNote } : {}),
     });
     else if (id) info.locker_id = id;
   } else {

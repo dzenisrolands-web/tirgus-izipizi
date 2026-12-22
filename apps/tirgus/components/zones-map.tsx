@@ -2,6 +2,7 @@ import { ZONE_PRICING, postalCodesByZone, DELIVERY_PRICE_SOURCE } from "@/lib/po
 import { BUYER_LOCKER_FEE_CENTS } from "@/lib/delivery-policy";
 import { openLockers } from "@/lib/locker-policy";
 import { formatPrice } from "@/lib/utils";
+import { lockerMapUrl } from "@/lib/lockers";
 
 /** Postcode coverage, not hand-drawn polygons or unverified driving distances. */
 export function ZonesMap() {
@@ -66,7 +67,11 @@ export function ZonesMap() {
             <li key={locker.id} className="rounded-xl bg-gray-50 p-3 text-xs">
               <p className="font-semibold text-gray-900">{locker.name}</p>
               <p className="mt-1 text-gray-500">{locker.address} · {locker.city}</p>
+              {locker.locationNote && <p className="mt-1 text-gray-500">{locker.locationNote}</p>}
               <p className="mt-1 text-gray-600">{locker.hours}</p>
+              <a href={lockerMapUrl(locker)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block font-semibold text-brand-700 underline">
+                Atvērt kartē
+              </a>
               {locker.pickup_only && <p className="mt-1 text-amber-800">Tikai vietēja saņemšana — visiem pasūtījuma ražotājiem šai vietai jābūt norādītai nodošanai.</p>}
             </li>
           ))}

@@ -15,6 +15,9 @@ import { BUYER_LOCKER_FEE_CENTS } from "../../lib/delivery-policy";
 import { formatPrice } from "../../lib/utils";
 import { CartProvider } from "../../lib/cart-context";
 import { StorageTypesProvider } from "../../lib/storage-types-context";
+import { openLockers, getOpenLocker } from "../../lib/locker-policy";
+import { LockerCard } from "../../components/locker-card";
+import LockersPage from "../../app/lockers/page";
 
 const originalFetch = globalThis.fetch;
 test.beforeEach(() => {
@@ -100,4 +103,57 @@ test("llms publishes current tariff ranges and exact coverage without changing c
   expect(body).toContain("every product permitting express");
   expect(body).not.toMatch(/5[.,]45|6[.,]66|10[.,]77|700\+|per producer cabinet|Tukuma tirgus/);
   expect(body).toContain("Ilūkstes");
+});
+
+test("public location pages share Marupe details, truthful photo fallback and real Maps links", () => {
+  for (const node of [<Delivery key="delivery" />, <LockersPage key="lockers" />]) {
+    const $ = render(node);
+    const card = $('[data-locker-id="business_garden"]');
+    expect(card).toHaveLength(1);
+    for (const value of ["Mārupes pakomāts", "Vērdiņu iela 3", "Mārupe", "LV-2167", "24/7", "DEPO", "Business Garden"]) {
+      expect(card.text()).toContain(value);
+    }
+    expect(card.find('[data-locker-image="placeholder"]')).toHaveLength(1);
+    expect(card.find("img")).toHaveLength(0);
+    expect(card.find('a[href="/catalog?delivery=locker"]')).toHaveLength(1);
+    expect(card.find('a[href*="city="]')).toHaveLength(0);
+    const map = new URL(card.find('a[aria-label^="Atvērt kartē"]').attr("href")!);
+    expect(map.searchParams.get("query")).toContain("Vērdiņu iela 3");
+    expect(card.text()).not.toContain("Jūrmalas gatve");
+    expect(card.text()).not.toContain("Atveras");
+    expect($('[data-locker-id="tukums"]')).toHaveLength(0);
+  }
+});
+
+test("home totals, postcode information and llms use the current open registry", async () => {
+  const $ = render(await Home());
+  expect($("body").text()).toContain(`Saņem kādā no ${openLockers.length} atvērtajām vietām`);
+  const zones = render(<ZonesMap />)("body").text();
+  expect(zones).toContain("Mārupes pakomāts");
+  expect(zones).toContain("Vērdiņu iela 3");
+  const body = await (await llms()).text();
+  expect(body).toContain(`currently ${openLockers.length} open locations`);
+  expect(body).toContain("Mārupes pakomāts / Vērdiņu iela 3, Mārupe (24/7)");
+});
+
+test("approved local locker photos render with credit instead of an unrelated Google image", () => {
+  const locker = { ...getOpenLocker("business_garden")!, photo: {
+    src: "/images/lockers/marupe.webp", alt: "Mārupes pakomāts Vērdiņu ielā 3",
+    credit: "IziPizi", sourceUrl: "https://www.izipizi.lv/pakomati",
+  } };
+  const $ = render(<LockerCard locker={locker} />);
+  expect($('[data-locker-image="photo"]')).toHaveLength(1);
+  expect($("img").attr("alt")).toBe(locker.photo.alt);
+  expect($("figcaption").text()).toContain("IziPizi");
+  expect($("figcaption a").attr("href")).toBe(locker.photo.sourceUrl);
+});
+
+test("seller and admin selections use the open registry rather than separate hardcoded lists", () => {
+  expect(source("components/onboarding-form.tsx")).toContain('openLockers as LOCKERS');
+  expect(source("components/dashboard-profile-editor.tsx")).toContain("openLockers.filter");
+  expect(source("app/admin/razotaji/page.tsx")).toContain("openLockers.map");
+  expect(source("components/product-form.tsx")).toContain('publicLockers as lockers');
+  expect(source("app/api/shipments/create-from-order/route.ts")).toContain("getOpenLocker(fromLockerId)");
+  expect(source("scripts/build-mock-data.mjs")).toContain("../lib/locker-locations.json");
+  expect(source("scripts/build-mock-data.mjs")).toContain("lockers.find(locker => locker.id === l.lockerId)");
 });

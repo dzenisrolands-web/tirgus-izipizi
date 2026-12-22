@@ -55,7 +55,7 @@ Verified Latvian farms and small food businesses. Sample producers include Bujum
 - **Language**: Latvian (lv-LV) only. No English version yet.
 - **Currency**: EUR (€). Delivery prices shown include the existing 21% service VAT; product prices are as listed.
 - **Coverage**: Courier tariffs cover only ${([0, 1, 2, 3] as const).reduce<number>((count, zone) => count + postalCodesByZone(zone).length, 0)} published destination postcodes in zones 0–3. No automatic courier/express quote for unknown or out-of-list codes. No express tariff for zone 3. City labels and approximate distances do not establish eligibility. Open locker pickup may be an alternative; local pickup-only sites require every producer to deliver there.
-- **pārtikas pakomāts locations**: ${openLockers.map(locker => `${locker.name} / ${locker.city} (${locker.hours})`).join(", ")}.
+- **pārtikas pakomāts locations**: ${openLockers.map(locker => `${locker.name} / ${locker.address}, ${locker.city} (${locker.hours})`).join(", ")}.
 - **Delivery time**: pārtikas pakomāts same day or next day depending on cut-off; courier 1–3 days; express subject to the published booking windows and all-product eligibility; a tariff quote is not carrier route certification.
 - **Payment**: Paysera (cards, SEPA, bank transfer).
 - **Returns**: see /atgriesana — limited for fresh food; full refund if producer ships defective goods.

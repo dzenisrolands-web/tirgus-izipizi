@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { generateShipmentNumber, type ShipmentSize, type LabelData } from "@/lib/shipping";
-import { isClosedLockerId } from "@/lib/locker-policy";
+import { isClosedLockerId, getOpenLocker } from "@/lib/locker-policy";
 import { bearerToken, orderSellerIds } from "@/lib/security-api";
 import { isTrackedOrder } from "@/lib/order-tracking-server";
 
@@ -85,18 +85,8 @@ export async function POST(req: Request) {
   const tempMode = size === "L" ? "−18 °C" : "+2…+6 °C";
 
   // Resolve seller's home locker (FROM locker)
-  const LOCKERS: Record<string, { name: string; address: string; city: string }> = {
-    brivibas:   { name: "Brīvības 253",       address: "Brīvības iela 253 / NESTE", city: "Rīga" },
-    agenskalna: { name: "Āgenskalna tirgus",  address: "Nometņu iela 64 / Tirgus",  city: "Rīga" },
-    salaspils:  { name: "Salaspils",          address: "Zviedru iela 1C / NESTE",   city: "Salaspils" },
-    ikskile:    { name: "Ikšķile",            address: "Daugavas iela 63",          city: "Ikšķile" },
-    tukums:     { name: "Tukuma tirgus",      address: "J. Raiņa iela 30",         city: "Tukums" },
-    dundaga:    { name: "Dundagas tirgus",    address: "Pils 3B",                   city: "Dundaga" },
-    iukstes:    { name: "Ilūkstes iela 40A",  address: "Ilūkstes iela 40A",         city: "Rīga" },
-    sigulda:    { name: "Sigulda",            address: "Rūdolfa Blaumaņa iela 2",   city: "Sigulda" },
-  };
   const fromLockerId = (seller.home_locker_ids as string[] | null)?.[0];
-  const fromLocker = fromLockerId ? LOCKERS[fromLockerId] : null;
+  const fromLocker = getOpenLocker(fromLockerId);
 
   // Build label data
   const label: LabelData = {

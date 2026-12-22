@@ -634,7 +634,7 @@ export function CartPage() {
                           )}
                         </div>
                         <div className="mt-1 flex flex-wrap gap-3 text-xs text-gray-500">
-                          <span className="flex items-center gap-1"><MapPin size={11} />{l.address}</span>
+                          <span className="flex items-center gap-1"><MapPin size={11} />{l.address}{l.postalCode ? `, ${l.postalCode}` : ""}</span>
                           <span className="flex items-center gap-1"><Clock size={11} />{l.hours}</span>
                           {distanceMap.has(l.id) && (
                             <span className="flex items-center gap-1 font-semibold text-brand-700">
@@ -642,6 +642,7 @@ export function CartPage() {
                             </span>
                           )}
                         </div>
+                        {l.locationNote && <p className="mt-1 text-xs text-gray-500">{l.locationNote}</p>}
                         {l.pickup_only && (
                           <p className="mt-1 text-[11px] text-amber-700">
                             ⚠ Šis pārtikas pakomāts apkalpo tikai vietējo ražotāju produktus. Kurjerpiegāde uz šo pārtikas pakomātu nav pieejama.
@@ -951,6 +952,7 @@ export function CartPage() {
                       <div>
                         <p className="font-semibold text-gray-900">pārtikas pakomāts — {l.city} — {l.name}</p>
                         <p className="text-xs text-gray-500">{l.address} · {l.hours}</p>
+                        {l.locationNote && <p className="mt-1 text-xs text-gray-500">{l.locationNote}</p>}
                       </div>
                     </div>
                   );

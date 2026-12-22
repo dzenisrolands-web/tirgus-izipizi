@@ -146,6 +146,36 @@ const expectedBody = (body: Row, quote: CheckoutQuote) => ({
 });
 const mutations = () => calls.filter(call => call.method !== "GET");
 
+for (const mode of ["single", "dual", "two-sellers"] as const) {
+  test(`Marupe ${mode} checkout saves the canonical address and unchanged delivery fee`, async () => {
+    const twoSellers = mode === "two-sellers";
+    const rows = mode === "single" ? [listing()] : [
+      listing(), listing({ id: b, slug: "frozen-second", storage_type: "frozen", seller_id: twoSellers ? otherSeller : s }),
+    ];
+    const db = fixture({ rows, sellers: twoSellers ? [seller(), seller({ id: otherSeller })] : [seller()] });
+    const body = baseBody({
+      items: rows.map(row => ({ id: row.id, quantity: 1 })),
+      deliveryInfo: {
+        locker_id: "business_garden", locker_name: "forged", locker_address: "Jūrmalas gatve 74/76",
+        locker_city: "forged", locker_postal_code: "LV-9999", locker_location_note: "forged",
+      },
+    });
+    const quote = await quoted(body);
+    expect(quote.available).toBe(true);
+    expect(quote.deliveryFeeCents).toBe(twoSellers ? 600 : 300);
+    expect(quote.deliveryInfo).toEqual({
+      locker_id: "business_garden", locker_name: "Mārupes pakomāts", locker_address: "Vērdiņu iela 3",
+      locker_city: "Mārupe", locker_postal_code: "LV-2167", locker_location_note: "Starp DEPO un Business Garden.",
+    });
+    expect(mutations()).toEqual([]);
+    expect((await checkout(request(expectedBody(body, quote)))).status).toBe(200);
+    expect(db.saved).toHaveLength(1);
+    expect(db.saved[0]).toMatchObject({ delivery_info: {
+      ...quote.deliveryInfo, delivery_fee_cents: twoSellers ? 600 : 300,
+    } });
+  });
+}
+
 test("quote API and central pipeline return the identical canonical contract", async () => {
   fixture();
   expect(parseItemReferences(baseBody().items)).toHaveLength(1);

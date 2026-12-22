@@ -1,0 +1,24 @@
+[
+  { "id": "brivibas", "name": "Brīvības iela 253", "address": "Brīvības iela 253 / NESTE", "city": "Rīga", "hours": "24/7" },
+  { "id": "salaspils", "name": "Salaspils", "address": "Zviedru iela 1C / NESTE", "city": "Salaspils", "hours": "24/7" },
+  { "id": "agenskalna", "name": "Āgenskalna tirgus", "address": "Nometņu iela 64 / Tirgus", "city": "Rīga", "hours": "24/7" },
+  { "id": "tukums", "name": "Tukuma tirgus", "address": "J. Raiņa iela 30 / Tirgus", "city": "Tukums", "hours": "24/7" },
+  { "id": "dundaga", "name": "Dundagas tirgus", "address": "Pils 3B / Tirgus", "city": "Dundaga", "hours": "24/7", "pickup_only": true },
+  { "id": "ikskile", "name": "Ikšķile", "address": "Daugavas iela 63 / Labumu bode", "city": "Ikšķile", "hours": "10:00–20:00" },
+  { "id": "iukstes", "name": "Ilūkstes iela 40A", "address": "Ilūkstes iela 40A", "city": "Rīga", "hours": "24/7" },
+  { "id": "saga", "name": "TC Saga", "address": "Stirnu iela 14 / TC Saga", "city": "Rīga", "hours": "24/7", "coming_soon": true },
+  {
+    "id": "business_garden",
+    "name": "Mārupes pakomāts",
+    "address": "Vērdiņu iela 3",
+    "city": "Mārupe",
+    "postalCode": "LV-2167",
+    "hours": "24/7",
+    "locationNote": "Starp DEPO un Business Garden.",
+    "informationSource": "https://www.izipizi.lv/pakomati",
+    "verifiedOn": "2026-12-22"
+  },
+  { "id": "sigulda", "name": "Sigulda", "address": "Rūdolfa Blaumaņa iela 2", "city": "Sigulda", "hours": "24/7" },
+  { "id": "tinuzi", "name": "Tinūžu NESTE", "address": "Siguldas šoseja / NESTE", "city": "Tinūži", "hours": "24/7", "coming_soon": true },
+  { "id": "kekava", "name": "Ķekavas NESTE", "address": "Rīgas iela / NESTE", "city": "Ķekava", "hours": "24/7", "coming_soon": true }
+]

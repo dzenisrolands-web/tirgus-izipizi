@@ -58,6 +58,14 @@ jobs:
         run: node --no-wasm-code-gc ../../node_modules/playwright/cli.js test --config=playwright.order-verification.config.ts
       - name: Typecheck
         run: npm run typecheck --workspace apps/tirgus
+      - name: Verify locker registry and checkout compatibility
+        run: |
+          npm run test:delivery:phase4 --workspace apps/tirgus
+          npm run test:checkout:phase4 --workspace apps/tirgus
+          npm run test:cart:phase4 --workspace apps/tirgus
+          npm run test:public:phase3 --workspace apps/tirgus
+          npm run test:catalog:phase3 --workspace apps/tirgus
+          npm run test:security:api --workspace apps/tirgus
       - name: Build and verify statistics HTML and RSC privacy
         run: npm run verify:statistics-ui --workspace apps/tirgus -- --partners-preview
       - name: Install isolated UI test browser
@@ -66,6 +74,8 @@ jobs:
         run: npm run verify:invoice-review-ui --workspace apps/tirgus
       - name: Build and verify cabinet and marketplace partner entry
         run: npm run verify:partner-entry-ui --workspace apps/tirgus -- --build-cabinet
+      - name: Build synthetic locker fixture and verify Marupe ordering UI
+        run: npm run verify:locker-ui --workspace apps/tirgus -- --build
       - name: Validate cabinet hosting manifest and types
         run: |
           npm run check:hosting --workspace @izipizi/kabinets
@@ -90,6 +100,9 @@ jobs:
           scripts/verify-statistics-privacy.mjs
           scripts/verify-invoice-review-ui.mjs tests/fixtures/invoice-review-db.ts
           scripts/verify-partner-entry-ui.mjs components/partner-invitation.tsx lib/partner-invitation.ts tests/partners
+          scripts/verify-locker-ui.mjs tests/fixtures/locker-ui-backend.mjs
+          lib/lockers.ts components/locker-card.tsx components/locker-image.tsx
+          tests/delivery-policy-phase4 tests/checkout-phase4 tests/cart-phase4
           tests/finance tests/order-verification
           playwright.finance.config.ts playwright.order-verification.config.ts
           --max-warnings 0

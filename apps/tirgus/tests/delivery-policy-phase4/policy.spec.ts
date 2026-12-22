@@ -9,6 +9,8 @@ import {
 } from "../../lib/postal-zones";
 import { deliveryLockersForSellers, getOpenLocker } from "../../lib/locker-policy";
 import { COURIER_FEE } from "../../lib/commission";
+import { lockers, lockerMapUrl, approvedLockerPhoto, type LockerPhoto } from "../../lib/lockers";
+import { lockers as legacyLockers } from "../../lib/mock-data";
 
 // No network is needed. Even accidental fetch calls cannot contact real services.
 const originalFetch = globalThis.fetch;
@@ -176,4 +178,53 @@ test("manufacturers with courier pickup and no home lockers retain regular deliv
   expect(quote({ method: "express", sellers })).toMatchObject({ ok: true, totalCents: 908 });
   expect(quote({ method: "locker", lockerId: "brivibas", sellers })).toMatchObject({ ok: true, totalCents: 300 });
   expect(quote({ method: "locker", lockerId: "dundaga", sellers })).toMatchObject({ ok: false, error: "invalid_locker" });
+});
+
+test("Marupe opens once under its existing saved ID with verified information", () => {
+  expect(legacyLockers).toBe(lockers);
+  expect(new Set(lockers.map(locker => locker.id)).size).toBe(lockers.length);
+  expect(lockers.filter(locker => locker.city === "Mārupe")).toHaveLength(1);
+  expect(getOpenLocker("business_garden")).toMatchObject({
+    id: "business_garden", name: "Mārupes pakomāts", address: "Vērdiņu iela 3",
+    city: "Mārupe", postalCode: "LV-2167", hours: "24/7", verifiedOn: "2026-12-22",
+    informationSource: "https://www.izipizi.lv/pakomati",
+  });
+  expect(getOpenLocker("business_garden")?.coming_soon).not.toBe(true);
+  expect(deliveryLockersForSellers([[], ["brivibas"]]).map(locker => locker.id)).toContain("business_garden");
+  for (const id of ["tukums", "saga", "tinuzi", "kekava"]) expect(getOpenLocker(id)).toBeUndefined();
+});
+
+test("Marupe keeps the per-producer fee for one/two temperatures and duplicate lines", () => {
+  for (const items of [[chilled], [frozen], [chilled, frozen]]) {
+    const sellers = [
+      { sellerId: "a", homeLockerIds: ["brivibas"], items },
+      { sellerId: "a", homeLockerIds: ["brivibas"], items: [chilled] },
+    ];
+    expect(quote({ method: "locker", lockerId: "business_garden", sellers })).toMatchObject({ ok: true, totalCents: 300 });
+    expect(quote({ method: "locker", lockerId: "business_garden", sellers: [
+      ...sellers, { sellerId: "b", homeLockerIds: [], items: [frozen] },
+    ] })).toMatchObject({ ok: true, totalCents: 600 });
+  }
+});
+
+test("Marupe Maps link uses the real address and postcode, not guessed coordinates", () => {
+  const url = new URL(lockerMapUrl(getOpenLocker("business_garden")!));
+  expect(url.origin).toBe("https://www.google.com");
+  expect(url.pathname).toBe("/maps/search/");
+  expect(url.searchParams.get("api")).toBe("1");
+  expect(url.searchParams.get("query")).toBe("Vērdiņu iela 3, Mārupe, LV-2167, Latvija");
+  expect(url.searchParams.has("key")).toBe(false);
+});
+
+test("locker photos require a local original, nonempty credit and an HTTPS source", () => {
+  const photo: LockerPhoto = { src: "/images/lockers/marupe.webp", alt: "Mārupes pakomāts Vērdiņu ielā 3", credit: "IziPizi", sourceUrl: "https://www.izipizi.lv/pakomati" };
+  expect(approvedLockerPhoto(photo)).toBe(photo);
+  expect(approvedLockerPhoto(undefined)).toBeUndefined();
+  expect(approvedLockerPhoto({} as LockerPhoto)).toBeUndefined();
+  for (const patch of [
+    { src: "https://lh3.googleusercontent.com/unverified.jpg" }, { src: "//example.invalid/photo.jpg" },
+    { src: "/images/lockers/../private.jpg" }, { src: "/images/products/not-a-locker.jpg" },
+    { alt: " " }, { credit: "" }, { sourceUrl: "javascript:alert(1)" },
+    { sourceUrl: "https://user:password@example.invalid/" },
+  ]) expect(approvedLockerPhoto({ ...photo, ...patch })).toBeUndefined();
 });
