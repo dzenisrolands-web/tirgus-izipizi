@@ -8,6 +8,7 @@
     "verify:statistics-ui": "node scripts/verify-statistics-privacy.mjs --build",
     "verify:invoice-review-ui": "node scripts/verify-invoice-review-ui.mjs",
     "verify:partner-entry-ui": "node scripts/verify-partner-entry-ui.mjs",
+    "verify:locker-ui": "node scripts/verify-locker-ui.mjs",
     "tracking:sql": "node ../../supabase/deployments/order-tracking/generate.mjs",
     "tracking:sql:check": "node ../../supabase/deployments/order-tracking/generate.mjs --check",
     "tracking:rehearsal": "node ../../supabase/deployments/order-tracking/rehearsal/local.mjs",

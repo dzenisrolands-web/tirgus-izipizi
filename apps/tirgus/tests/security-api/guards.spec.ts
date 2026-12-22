@@ -191,6 +191,30 @@ for (const result of ["success", "missing-logistics", "update-error", "race"] as
   });
 }
 
+test("Marupe shipment labels use the canonical sender and persisted recipient location", async () => {
+  let confirmed = false;
+  await backend((url, init) => {
+    if (url.pathname === "/auth/v1/user") return user();
+    if (url.pathname === "/rest/v1/sellers") return Response.json({ ...seller, home_locker_ids: ["business_garden"] });
+    if (url.pathname === "/rest/v1/orders") {
+      if (init?.method === "PATCH") { confirmed = true; return Response.json({ id: "order" }); }
+      return Response.json({ ...order, delivery_info: {
+        locker_id: "business_garden", locker_name: "Mārupes pakomāts", locker_address: "Vērdiņu iela 3", locker_city: "Mārupe",
+      } });
+    }
+    expect(url.pathname).toBe("/rest/v1/sutijumi");
+    expect(confirmed).toBe(true);
+    return new Response(null, { status: 201 });
+  }, async () => {
+    const response = await shipment(request({ orderId: "order", size: "M", lockerCode: "1234" }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ label: {
+      fromLockerName: "Mārupes pakomāts", fromLockerAddress: "Vērdiņu iela 3", fromLockerCity: "Mārupe",
+      toLockerName: "Mārupes pakomāts", toLockerAddress: "Vērdiņu iela 3", toLockerCity: "Mārupe",
+    } });
+  });
+});
+
 test("admin can coordinate selected seller for multi-seller shipment", async () => {
   await backend((url, init) => {
     if (url.pathname === "/auth/v1/user") return user(true);

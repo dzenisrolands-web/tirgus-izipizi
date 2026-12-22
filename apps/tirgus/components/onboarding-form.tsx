@@ -9,18 +9,13 @@ import { SellerLegalSection, EMPTY_LEGAL, validateLegal, type LegalData } from "
 import { LvAddressAutocomplete } from "@/components/lv-address-autocomplete";
 import { SellerCostCalculator } from "@/components/seller-cost-calculator";
 import { SELF_BILLING_VERSION } from "@/lib/legal/self-billing";
+import { openLockers as LOCKERS } from "@/lib/locker-policy";
 
 const STEPS = ["Pamatinfo", "Profils", "Video", "Sociālie", "Nodošana", "Juridiskā info"];
 
-const LOCKERS = [
-  { id: "brivibas",   name: "Brīvības 253",     city: "Rīga",      address: "Brīvības iela 253 / NESTE" },
-  { id: "agenskalna", name: "Āgenskalna tirgus", city: "Rīga",      address: "Nometņu iela 64 / Tirgus" },
-  { id: "salaspils",  name: "Salaspils",         city: "Salaspils", address: "Zviedru iela 1C / NESTE" },
-  { id: "ikskile",    name: "Ikšķile",           city: "Ikšķile",   address: "Daugavas iela 63 / Labumu bode" },
-  { id: "dundaga",    name: "Dundagas tirgus",   city: "Dundaga",   address: "Pils 3B / Tirgus" },
-  { id: "iukstes",    name: "Ilūkstes iela 40A",  city: "Rīga",      address: "Ilūkstes iela 40A" },
-  { id: "sigulda",    name: "Sigulda",            city: "Sigulda",   address: "Rūdolfa Blaumaņa iela 2" },
-];
+function uploadPath(userId: string, prefix: string, extension: string | undefined) {
+  return `${userId}/${prefix}-${Date.now()}.${extension}`;
+}
 
 export function OnboardingForm() {
   const router = useRouter();
@@ -43,7 +38,7 @@ export function OnboardingForm() {
       if (!user) throw new Error("Nav pieslēdzies");
       const ext = file.name.split(".").pop();
       const prefix = field === "avatar_url" ? "avatar" : "cover";
-      const path = `${user.id}/${prefix}-${Date.now()}.${ext}`;
+      const path = uploadPath(user.id, prefix, ext);
       const { error: upErr } = await supabase.storage.from("product-images").upload(path, file, { upsert: true });
       if (upErr) throw upErr;
       const { data } = supabase.storage.from("product-images").getPublicUrl(path);

@@ -27,8 +27,16 @@ import { metadata as howMetadata } from "../../app/how-it-works/page";
 import { metadata as termsMetadata } from "../../app/noteikumi/page";
 import { metadata as privacyMetadata } from "../../app/privatums/page";
 import { metadata as returnsMetadata } from "../../app/atgriesana/page";
+import SellerRegisterPage from "../../app/register/razotajs/page";
 
 type Handler = (url: URL, init?: RequestInit) => Response;
+test("seller registration awaits Next page search params without losing an invitation ID", async () => {
+  const invited = await SellerRegisterPage({ searchParams: Promise.resolve({ iid: "nonfunctional-invitation" }) });
+  expect(invited.props.invitationId).toBe("nonfunctional-invitation");
+  const ordinary = await SellerRegisterPage({ searchParams: Promise.resolve({}) });
+  expect(ordinary.props.invitationId).toBeUndefined();
+});
+
 const source = (path: string) => readFileSync(resolve(__dirname, "../..", path), "utf8");
 async function backend(handler: Handler, run: () => Promise<void>) {
   const original = globalThis.fetch;

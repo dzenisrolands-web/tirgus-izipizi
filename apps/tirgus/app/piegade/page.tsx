@@ -11,6 +11,7 @@ import { ZONE_PRICING } from "@/lib/postal-zones";
 import { formatPrice } from "@/lib/utils";
 import { ZonesMap } from "@/components/zones-map";
 import { PostalZoneLookup } from "@/components/postal-zone-lookup";
+import { LockerCard } from "@/components/locker-card";
 
 export const metadata: Metadata = {
   title: "Piegāde — pārtikas pakomāts, kurjers, ekspres",
@@ -179,45 +180,7 @@ export default function PiegadePage() {
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {lockers.filter(l => !l.pickup_only).map((locker) => (
-              <div key={locker.id} className={`relative flex gap-4 rounded-2xl border p-5 shadow-sm ${
-                locker.opening_label
-                  ? "border-2 border-orange-400 bg-gradient-to-br from-orange-50 to-red-50"
-                  : locker.coming_soon
-                  ? "border-dashed border-amber-200 bg-amber-50/50"
-                  : "border-gray-100 bg-white"
-              }`}>
-                {locker.opening_label ? (
-                  <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-orange-500 to-red-500 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-sm">
-                    🔥 {locker.opening_label}
-                  </span>
-                ) : locker.coming_soon ? (
-                  <span className="absolute right-3 top-3 inline-flex items-center rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-amber-900">
-                    Drīzumā
-                  </span>
-                ) : null}
-                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
-                  locker.opening_label
-                    ? "bg-orange-100 text-orange-600"
-                    : locker.coming_soon
-                    ? "bg-amber-100 text-amber-600"
-                    : "bg-brand-100 text-brand-600"
-                }`}>
-                  <MapPin size={18} />
-                </div>
-                <div className="pr-16">
-                  <p className={`font-bold text-sm ${locker.opening_label ? "text-orange-900" : "text-gray-900"}`}>
-                    {locker.name}
-                  </p>
-                  <p className="text-xs text-gray-500 mt-0.5">{locker.address}</p>
-                  <p className="text-xs text-gray-400">{locker.city}</p>
-                  <span className={`mt-2 inline-flex items-center gap-1 text-[11px] font-semibold ${
-                    locker.opening_label ? "text-orange-600" : locker.coming_soon ? "text-amber-600" : "text-green-700"
-                  }`}>
-                    <CheckCircle size={11} />
-                    {locker.opening_label ? `Atveras ${locker.opening_label.toLowerCase()}` : locker.coming_soon ? "Atveras drīzumā" : locker.hours}
-                  </span>
-                </div>
-              </div>
+              <LockerCard key={locker.id} locker={locker} showProducts />
             ))}
           </div>
           {lockers.some(l => l.pickup_only) && (
@@ -225,19 +188,7 @@ export default function PiegadePage() {
               <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-gray-400">Tikai saņemšana (bez kurjera piegādes)</p>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {lockers.filter(l => l.pickup_only).map((locker) => (
-                  <div key={locker.id} className="flex gap-4 rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-5">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-200 text-gray-500">
-                      <MapPin size={18} />
-                    </div>
-                    <div>
-                      <p className="font-bold text-gray-700 text-sm">{locker.name}</p>
-                      <p className="text-xs text-gray-500 mt-0.5">{locker.address}</p>
-                      <p className="text-xs text-gray-400">{locker.city}</p>
-                      <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-gray-500">
-                        <CheckCircle size={11} /> {locker.hours}
-                      </span>
-                    </div>
-                  </div>
+                  <LockerCard key={locker.id} locker={locker} showProducts />
                 ))}
               </div>
             </div>

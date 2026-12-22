@@ -1,4 +1,4 @@
-import { lockers, type Locker } from "./mock-data";
+import { lockers, type Locker } from "./lockers";
 
 /** Retain historical location records, but never offer the closed site for a new shipment. */
 export function isClosedLockerId(id: unknown): boolean {

@@ -8,10 +8,11 @@ export const metadata: Metadata = {
   alternates: { canonical: "/register/razotajs" },
 };
 
-export default function SellerRegisterPage({
+export default async function SellerRegisterPage({
   searchParams,
 }: {
-  searchParams: { iid?: string; ref?: string };
+  searchParams: Promise<{ iid?: string; ref?: string }>;
 }) {
-  return <SellerSignupForm invitationId={searchParams.iid} />;
+  const { iid } = await searchParams;
+  return <SellerSignupForm invitationId={iid} />;
 }

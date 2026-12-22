@@ -455,9 +455,16 @@ test("catalog rendering and frozen historical sources remain compatible during c
   const original = (file: string) => execFileSync("git", ["show", `${base}:apps/tirgus/${file}`], { cwd: app, encoding: "utf8" });
   // Cart identity and quantity behavior now have dedicated phase-four regressions;
   // freezing their previously inconsistent handlers would prevent the actual fix.
-  for (const file of ["lib/utils.ts", "lib/mock-data.ts"]) {
+  for (const file of ["lib/utils.ts"]) {
     expect(source(file).replace(/\r\n/g, "\n"), file).toBe(original(file).replace(/\r\n/g, "\n"));
   }
+  // Only the location type/list moved to the canonical registry. Keep every
+  // other byte of the historical catalog (including prices and quantities) frozen.
+  const withoutLockerRegistry = (text: string) => text.replace(/\r\n/g, "\n")
+    .replace(/^import \{ lockers, type Locker \} from "\.\/lockers";\nexport \{ lockers \};\nexport type \{ Locker \} from "\.\/lockers";\n/m, "")
+    .replace(/^export type Locker = \{[\s\S]*?^\};\n/m, "")
+    .replace(/^export const lockers: Locker\[\] = \[[\s\S]*?^\];\n\n/m, "");
+  expect(withoutLockerRegistry(source("lib/mock-data.ts"))).toBe(withoutLockerRegistry(original("lib/mock-data.ts")));
   const mapper = (text: string) => {
     text = text.replace(/\r\n/g, "\n");
     return text.slice(text.indexOf("function mapVariants"), text.indexOf("\nfunction mapRow"));

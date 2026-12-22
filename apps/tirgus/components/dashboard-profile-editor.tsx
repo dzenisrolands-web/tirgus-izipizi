@@ -7,7 +7,7 @@ import {
   Quote, Award, Calendar, Video, Save, Send, FileText, Package, Truck,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { isClosedLockerId } from "@/lib/locker-policy";
+import { isClosedLockerId, openLockers } from "@/lib/locker-policy";
 import { cn, normalizeUrl } from "@/lib/utils";
 import { ImageUpload } from "@/components/image-upload";
 import {
@@ -23,20 +23,11 @@ import { SELF_BILLING_VERSION, needsReconsent } from "@/lib/legal/self-billing";
 type Fact = { label: string; value: string };
 type Event = { title: string; desc: string };
 
-const LOCKERS_REGULAR = [
-  { id: "brivibas",   name: "Brīvības 253",     city: "Rīga",      address: "Brīvības iela 253 / NESTE" },
-  { id: "agenskalna", name: "Āgenskalna tirgus", city: "Rīga",      address: "Nometņu iela 64 / Tirgus" },
-  { id: "salaspils",  name: "Salaspils",         city: "Salaspils", address: "Zviedru iela 1C / NESTE" },
-  { id: "ikskile",    name: "Ikšķile",           city: "Ikšķile",   address: "Daugavas iela 63 / Labumu bode" },
-  { id: "iukstes",    name: "Ilūkstes iela 40A",  city: "Rīga",      address: "Ilūkstes iela 40A" },
-  { id: "sigulda",    name: "Sigulda",            city: "Sigulda",   address: "Rūdolfa Blaumaņa iela 2" },
-];
+const LOCKERS_REGULAR = openLockers.filter(locker => !locker.pickup_only);
 
 // Pickup-only lockers — seller must personally deliver to these locations.
 // Products here are NOT redistributed by logistics.
-const LOCKERS_PICKUP_ONLY = [
-  { id: "dundaga",    name: "Dundagas tirgus",   city: "Dundaga",   address: "Pils 3B / Tirgus" },
-];
+const LOCKERS_PICKUP_ONLY = openLockers.filter(locker => locker.pickup_only);
 
 const LOCKERS = [...LOCKERS_REGULAR, ...LOCKERS_PICKUP_ONLY];
 
@@ -757,7 +748,7 @@ export function DashboardProfileEditor() {
                   ? <div className="relative rounded-2xl bg-[#192635] px-6 py-5 text-white overflow-hidden">
                     <div className="absolute -top-2 -left-1 opacity-20"><Quote size={64} /></div>
                     <p className="relative text-base font-medium leading-relaxed text-white/90 italic">
-                      "{(profile as Record<string, unknown>).quote_text as string}"
+                      &quot;{(profile as Record<string, unknown>).quote_text as string}&quot;
                     </p>
                     <p className="mt-3 text-sm font-semibold"
                       style={{ background: "linear-gradient(90deg,#53F3A4,#AD47FF)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>

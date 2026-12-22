@@ -35,6 +35,39 @@ Vienai lietotnei:
 npm run dev --workspace=@izipizi/tirgus
 ```
 
+## Pakomātu vietu reģistrs un Mārupes pakomāts
+
+Tirgus vietu avots ir `apps/tirgus/lib/locker-locations.json`; tipi un Maps
+saites ir `lib/lockers.ts`, atvērto/slēgto vietu politika — `lib/locker-policy.ts`.
+Vecie `mock-data` importi izmanto to pašu reģistru. Veco produktu ģeneratoru
+nepalaist tikai vietas maiņas dēļ: tas pārraksta arī vēsturiskos demo produktus.
+
+Mārupes pakomāts: **Vērdiņu iela 3, Mārupe, LV-2167**, starp DEPO un Business
+Garden, 24/7. Saglabāts vēsturiskais ID `business_garden`; vecā Jūrmalas gatves
+adrese un `coming_soon` šai vietai vairs netiek lietoti. Informācija pārbaudīta
+2026-12-22 vietnē https://www.izipizi.lv/pakomati. Citu vietu statusi un tirgus
+tarifi nav mainīti. Loģistikas DB `pakomati`/nodalījumu ieraksti ar šo maiņu
+netiek izveidoti vai automātiski sasaistīti.
+
+Pakomāta `photo` drīkst norādīt tikai konkrētās vietas apstiprinātu oriģinālu:
+lokālu `src` zem `public/images/lockers/`, aprakstošu `alt`, autoru `credit`
+un HTTPS `sourceUrl`. Google profilā redzamību neuzskatīt par atļauju kopēt
+citu lietotāju foto. Bez apstiprināta foto vai ielādes kļūdas gadījumā kartīte
+rāda skaidru vietturi; Maps saite izmanto adresi, nevis minētas koordinātas.
+Šajā izmaiņā reāls Mārupes foto vēl nav pievienots.
+
+Izolētā checkout bez `.env` failiem iespējama savienota lokālā pārbaude:
+
+```powershell
+npm run verify:locker-ui --workspace apps/tirgus -- --build --screenshots
+```
+
+Tā izmanto tikai sintētisku lasāmu backend un loopback serveri; pārbauda
+`/lockers` pāradresāciju uz `/piegade`, kartīti, katalogu un Mārupes izvēli līdz
+groza apstiprinājumam. Netiek veidots īsts pasūtījums vai maksājums. Ekrānattēli
+ir ignorētā `apps/tirgus/test-results/locker-ui/` mapē. Pārbaudes būvi ar
+fiktīvajiem datiem neizvietot produkcijā.
+
 ## Partneru ieeja un kabineta apakšdomēns
 
 `apps/kabinets` ir atsevišķs Next.js 16 / React 19 workspace — ne tirgus

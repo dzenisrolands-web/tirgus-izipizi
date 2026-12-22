@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { getSellerOnboardingChecklist } from "@/lib/seller-onboarding";
+import { openLockers } from "@/lib/locker-policy";
 
 type Seller = {
   id: string;
@@ -62,14 +63,9 @@ const statusMap = {
   rejected: { label: "Noraidīts",    cls: "bg-red-100 text-red-600" },
 };
 
-const LOCKERS = [
-  { id: "brivibas",  label: "Brīvības 253, Rīga" },
-  { id: "agenskalna", label: "Āgenskalna tirgus, Rīga" },
-  { id: "salaspils", label: "Salaspils" },
-  { id: "ikskile",   label: "Ikšķile" },
-  { id: "dundaga",   label: "Dundagas tirgus" },
-  { id: "sigulda",   label: "Sigulda" },
-];
+const LOCKERS = openLockers.map(locker => ({
+  id: locker.id, label: `${locker.name}, ${locker.city}`,
+}));
 
 export default function AdminRazotajiPage() {
   const [sellers, setSellers] = useState<Seller[]>([]);
@@ -123,7 +119,7 @@ export default function AdminRazotajiPage() {
     setLoading(false);
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { void Promise.resolve().then(load); }, []);
 
   // Compute stats per seller
   const statsBySellerId = useMemo(() => {
