@@ -6,7 +6,8 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/dashboard/", "/admin/", "/api/", "/auth/", "/update-password"],
+        disallow: ["/dashboard/", "/admin/", "/api/", "/auth/", "/update-password",
+          "/fransize/login", "/fransize/registreties", "/fransize/kabinets"],
       },
     ],
     sitemap: "https://tirgus.izipizi.lv/sitemap.xml",

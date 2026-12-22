@@ -100,10 +100,6 @@ try {
       if (url.origin === "https://example.invalid") return route.fulfill({
         json: [], headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "content-range": "*/0" },
       });
-      // Exercise the real outbound link without ever contacting the production destination.
-      if (marketingOrigin && url.origin === "https://www.izipizi.lv" && url.pathname === "/partneriem") {
-        return route.fulfill({ status: 302, headers: { location: marketingOrigin + url.pathname + url.search } });
-      }
       if (!origins.has(url.origin) || url.pathname.startsWith("/_next/image")) return route.abort();
       return route.continue();
     });
@@ -119,8 +115,11 @@ try {
     const href = await home.getByRole("link", { name: /Par sadarb/ }).getAttribute("href");
     if (screenshots) await home.screenshot({ path: resolve(captureFolder, `invitation-${viewport.width}.png`) });
     if (new URL(href).searchParams.get("utm_medium") !== "homepage_cta") throw new Error("Home attribution missing.");
+    if (new URL(href).pathname !== "/fransize") throw new Error("Native partner destination missing.");
     if (!await page.evaluate(() => !!(document.querySelector('[data-partner-invitation="home"]')
       .compareDocumentPosition(document.querySelector("footer")) & Node.DOCUMENT_POSITION_FOLLOWING))) throw new Error("Home CTA is not before footer.");
+    await page.goto(marketOrigin + new URL(href).pathname + new URL(href).search, { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Vietējais kļūst tuvāks");
     for (const path of ["/cart", "/pay", "/admin/rekini", "/dashboard", "/login", "/pasutijums/invalid"]) {
       await page.goto(marketOrigin + path, { waitUntil: "domcontentloaded" });
       await expect(page.locator("[data-partner-invitation]")).toHaveCount(0);
@@ -139,7 +138,7 @@ try {
     if (readiness.status() !== 503 || (await readiness.json()).ready !== false) throw new Error("Cabinet falsely reports ready.");
     if (screenshots) await page.screenshot({ path: resolve(captureFolder, `cabinet-${viewport.width}.png`), fullPage: true });
     if (marketingOrigin) {
-      await page.goto(href, { waitUntil: "domcontentloaded" });
+      await page.goto(marketingOrigin + "/partneriem" + new URL(href).search, { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { level: 1 })).toContainText("Vietējais kļūst tuvāks");
       await expect(page.locator("#cabinet-login")).toBeHidden();
       await expect(page.locator('a[href^="mailto:rolands.dzenis@izipizi.lv"]').first()).toBeAttached();
@@ -151,7 +150,7 @@ try {
     if (errors.length) throw new Error("Uncaught JavaScript errors in partner-entry check.");
     results.push({ viewport, homeAndFooterInvitation: true, protectedRoutesSuppressed: true,
       cabinetPrelaunchHonest: true, noCredentialForm: true, cabinetSecurityHeaders: true,
-      marketingLandingAndLinkFlow: marketingOrigin ? true : "not_configured" });
+      nativeFranchiseLanding: true, legacyMarketingLandingFixture: marketingOrigin ? true : "not_configured" });
     await context.close();
   }
   console.log(JSON.stringify({ partnerEntryUi: results, productionAccess: false, privatePartnerDataTested: false, allConfiguredChecksPassed: true,

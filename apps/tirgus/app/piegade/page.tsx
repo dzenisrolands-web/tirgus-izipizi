@@ -176,7 +176,7 @@ export default function PiegadePage() {
         <section id="pakomati" className="scroll-mt-20">
           <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-gray-400 text-center">Atrašanās vietas</p>
           <h2 className="mb-8 text-2xl font-extrabold text-gray-900 text-center">
-            {lockers.filter(l => !l.pickup_only).length} atvērtas pārtikas pakomātu vietas
+            Pārtikas pakomātu vietas
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {lockers.filter(l => !l.pickup_only).map((locker) => (

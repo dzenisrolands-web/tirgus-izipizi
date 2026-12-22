@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { partnerInvitationHref, type PartnerPlacement } from "@/lib/partner-invitation";
 
 export function PartnerInvitation({ placement }: { placement: PartnerPlacement }) {
-  const href = partnerInvitationHref(usePathname(), placement, process.env.NEXT_PUBLIC_PARTNERS_PAGE_ENABLED === "true");
+  const href = partnerInvitationHref(usePathname(), placement, process.env.NEXT_PUBLIC_PARTNERS_PAGE_ENABLED !== "false");
   if (!href) return null;
   if (placement === "footer") return (
     <li data-partner-invitation="footer">

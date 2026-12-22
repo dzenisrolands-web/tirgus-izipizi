@@ -9,6 +9,7 @@ on:
       - "supabase/migrations/**"
       - "supabase/deployments/order-tracking/**"
       - "supabase/deployments/invoice-reviews/**"
+      - "supabase/deployments/franchise-entry/**"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/order-verification.yml"
@@ -21,6 +22,7 @@ on:
       - "supabase/migrations/**"
       - "supabase/deployments/order-tracking/**"
       - "supabase/deployments/invoice-reviews/**"
+      - "supabase/deployments/franchise-entry/**"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/order-verification.yml"
@@ -58,6 +60,8 @@ jobs:
         run: node --no-wasm-code-gc ../../node_modules/playwright/cli.js test --config=playwright.order-verification.config.ts
       - name: Typecheck
         run: npm run typecheck --workspace apps/tirgus
+      - name: Verify isolated franchise roles, API and atomic audit
+        run: npm run test:franchise --workspace apps/tirgus
       - name: Verify locker registry and checkout compatibility
         run: |
           npm run test:delivery:phase4 --workspace apps/tirgus
@@ -76,6 +80,8 @@ jobs:
         run: npm run verify:partner-entry-ui --workspace apps/tirgus -- --build-cabinet
       - name: Build synthetic locker fixture and verify Marupe ordering UI
         run: npm run verify:locker-ui --workspace apps/tirgus -- --build
+      - name: Build synthetic native franchise and verify account/application UI
+        run: npm run verify:franchise-ui --workspace apps/tirgus -- --build
       - name: Validate cabinet hosting manifest and types
         run: |
           npm run check:hosting --workspace @izipizi/kabinets
@@ -101,6 +107,10 @@ jobs:
           scripts/verify-invoice-review-ui.mjs tests/fixtures/invoice-review-db.ts
           scripts/verify-partner-entry-ui.mjs components/partner-invitation.tsx lib/partner-invitation.ts tests/partners
           scripts/verify-locker-ui.mjs tests/fixtures/locker-ui-backend.mjs
+          scripts/verify-franchise-ui.mjs tests/fixtures/franchise-ui-backend.mjs tests/fixtures/franchise-db.ts
+          lib/franchise-contract.ts lib/franchise-server.ts
+          app/api/fransize app/api/admin/fransize app/fransize app/admin/fransize components/franchise
+          components/login-form.tsx app/register/page.tsx tests/franchise playwright.franchise.config.ts
           lib/lockers.ts components/locker-card.tsx components/locker-image.tsx
           tests/delivery-policy-phase4 tests/checkout-phase4 tests/cart-phase4
           tests/finance tests/order-verification

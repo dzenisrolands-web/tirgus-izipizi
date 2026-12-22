@@ -28,6 +28,8 @@ export function BuyerAddressPrompt() {
     }
   }
 
+  if (/^\/fransize(?:\/|$)/.test(pathname)) return null;
+
   // ─── Persistent chip when address is set ──────────────────────
   if (address) {
     const zoneLabel = address.outsideZones

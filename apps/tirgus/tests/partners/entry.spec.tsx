@@ -10,7 +10,7 @@ import { PartnerInvitation } from "../../components/partner-invitation";
 import { GET } from "../../../kabinets/app/api/readiness/route";
 
 const root = resolve(__dirname, "../../../..");
-test("partner invitations require explicit opt-in and never infer an unknown route", () => {
+test("partner invitations respect explicit disable and never infer an unknown route", () => {
   expect(partnerInvitationHref("/", "home", false)).toBeNull();
   expect(partnerInvitationHref("/catalog", "footer", false)).toBeNull();
   for (const path of [null, "", "//external.invalid", "https://external.invalid", "/%broken"]) {
@@ -29,7 +29,8 @@ test("the home CTA is home-only and footer links retain campaign attribution wit
 test("purchase/private/auth/tracking routes suppress both placements even when enabled", () => {
   for (const path of ["/cart", "/cart/success", "/pay", "/pay/return", "/admin", "/admin/fransize",
     "/dashboard", "/dashboard/orders", "/profils", "/pasutijums/token", "/login", "/register",
-    "/auth/callback", "/update-password", "/api/admin/invoices", "/admin%2Frekini"]) {
+    "/auth/callback", "/update-password", "/api/admin/invoices", "/admin%2Frekini",
+    "/fransize", "/fransize/login", "/fransize/registreties", "/fransize/kabinets"]) {
     for (const placement of ["home", "footer"] as const) expect(partnerInvitationHref(path, placement, true), path).toBeNull();
   }
 });
@@ -37,10 +38,13 @@ function markup(path: string, placement: "home" | "footer") {
   return renderToStaticMarkup(createElement(PathnameContext.Provider, { value: path },
     createElement(PartnerInvitation, { placement })));
 }
-test("actual component stays off by default and renders only the intended public placement", () => {
+test("local franchise invitations are visible by default with explicit disable and private-route boundaries", () => {
   const original = process.env.NEXT_PUBLIC_PARTNERS_PAGE_ENABLED;
   try {
     delete process.env.NEXT_PUBLIC_PARTNERS_PAGE_ENABLED;
+    expect(markup("/", "home")).toContain('data-partner-invitation="home"');
+    expect(markup("/", "footer")).toContain("Franšīzes partneriem");
+    process.env.NEXT_PUBLIC_PARTNERS_PAGE_ENABLED = "false";
     expect(markup("/", "home")).toBe("");
     expect(markup("/", "footer")).toBe("");
     process.env.NEXT_PUBLIC_PARTNERS_PAGE_ENABLED = "true";
@@ -49,6 +53,7 @@ test("actual component stays off by default and renders only the intended public
     expect(markup("/admin", "home")).toBe("");
     expect(markup("/cart", "footer")).toBe("");
     expect(markup("/catalog", "home")).toBe("");
+    expect(markup("/fransize/kabinets", "footer")).toBe("");
   } finally {
     if (original === undefined) delete process.env.NEXT_PUBLIC_PARTNERS_PAGE_ENABLED;
     else process.env.NEXT_PUBLIC_PARTNERS_PAGE_ENABLED = original;

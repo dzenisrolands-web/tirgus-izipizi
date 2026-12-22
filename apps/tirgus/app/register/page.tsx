@@ -95,6 +95,14 @@ export default function RegisterChooserPage() {
         </Link>
       </div>
 
+      <div className="mt-6 rounded-2xl border border-gray-100 bg-gray-50 px-5 py-4 text-center text-sm text-gray-600">
+        Interesē IziPizi tīkla attīstība?{" "}
+        <Link href="/fransize/registreties" className="font-semibold text-brand-700 hover:underline">
+          Iepazīsti partnerības iespējas →
+        </Link>
+        <p className="mt-1 text-xs text-gray-500">Partnera pieteikums nemaina tavu pircēja vai ražotāja lomu.</p>
+      </div>
+
       <p className="mt-10 text-center text-sm text-gray-500">
         Jau ir konts?{" "}
         <Link href="/login" className="font-medium text-brand-600 hover:underline">

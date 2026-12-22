@@ -77,7 +77,74 @@ groza apstiprinājumam. Netiek veidots īsts pasūtījums vai maksājums. Ekrān
 ir ignorētā `apps/tirgus/test-results/locker-ui/` mapē. Pārbaudes būvi ar
 fiktīvajiem datiem neizvietot produkcijā.
 
-## Partneru ieeja un kabineta apakšdomēns
+## Franšīzes sadaļa pašā tirgū
+
+Jaunā tirgus plūsma ir `apps/tirgus` sastāvā; tai nav vajadzīgs jauns Vercel
+projekts vai `www`/kabineta apakšdomēna pārslēgšana:
+
+- `/fransize` — publiska informācija un sadarbības modeļi bez peļņas garantijām.
+- `/fransize/registreties` un `/fransize/login` — esošā Supabase identitāte;
+  esošu pircēja/ražotāja kontu nav jāpārveido vai jāizveido no jauna.
+- `/fransize/kabinets` — tikai savs pieteikums, statuss un kontaktinformācija.
+- `/admin/fransize` — verificēta superadmina pārskatīšana ar pamatojumu un
+  skaidru apstiprinājumu; pamatojums ir redzams arī pieteicējam.
+
+Konta izveide, pieteikuma iesniegšana un partnera apstiprināšana ir atsevišķi
+soļi. Piekļuvi nenosaka `profiles.role`, URL vai klienta `user_metadata`.
+Šajā versijā nav līgumu, daļu pirkšanas, finanšu pārskatu vai izmaksu.
+`apps/kabinets` prelaunch un atsevišķā statiskā partneru lapa netiek aktivizēti
+ar šo plūsmu; to agrākais stāvoklis aprakstīts zemāk.
+
+### Jaunā backend pirmreizēja palaišana
+
+**Kods pats nepiemēro migrāciju.** Pirms ražošanas pieteikumu pieņemšanas
+atsevišķi pārskatīt un apstiprināt tikai
+`supabase/migrations/202612220001_franchise_entry.sql`. Neizpildīt visu
+vēsturisko migrāciju kopu. Pirms piemērošanas vajadzīgs aktuāls tikai-lasīšanas
+preflight, saderīgas testa vides pārbaude un operatora publicēšanas atļauja.
+
+`supabase/deployments/franchise-entry/preflight.sql` pārbauda shēmas objektus
+un lomu/ACL priekšnosacījumus, ne klientu rindas. Pārbaudē 2026-12-22 pret
+tirgus projektu `wepyslyqcxpszobfkzzs` jaunie objekti vēl neeksistēja, `auth.users.id`
+bija UUID, un service_role bija BYPASSRLS. Tas nav migrācijas piemērošanas vai
+rezerves kopijas atjaunošanas apliecinājums. Supabase noklusētās ACL bija plašas;
+jaunā migrācija tās skaidri atņem.
+
+Migrācija ir vienreizēja atomiska instalācija ar atsevišķām
+`marketplace_partner_applications`, `marketplace_partner_memberships` un
+`marketplace_partner_audit` tabulām. Pārlūka un service lomām nav tiešu tabulu
+tiesību; service lomai piešķirti tikai pieci šauri RPC. Esošās `franchise_*`,
+kontu lomas un auth trigeri netiek pārveidoti. Audits ir append-only un nekopē
+pieteikuma kontaktlaukus; lietotāja konta dzēšana auditu neizdzēš un netiek
+bloķēta ar audita ārējo atslēgu.
+
+Pēc atsevišķi atļautas instalācijas izpildīt tikai-lasīšanas
+`supabase/deployments/franchise-entry/verify.sql`: sagaidāms `ready:true`,
+`issues:[]`. Pēc lietotnes izvietošanas `/api/fransize/readiness` atbild 200 ar
+`ready:true` un versiju `franchise-entry-v1`. Bez atbilstošas shēmas tā atbild 503,
+reģistrācijas UI nepieprasa jaunus partneru kontus un pieteikumu API nerāda
+viltus veiksmi. Identitātes pieslēgšanās esošā kontā paliek atsevišķa darbība.
+
+`FRANCHISE_ENTRY_ENABLED=false` ir servera avārijas pauze pēc pārizvietošanas:
+aptur jaunās sadaļas darbības, nedzēš pieteikumus/auditu un nekad nepiešķir dalību.
+Bez šī aizlieguma backend gatavību nosaka pārskatītās shēmas pieejamība.
+Nav jāmaina Supabase Auth Site URL, globālais CAPTCHA vai esošās Google plūsmas.
+
+### Vietējā pārbaude
+
+```powershell
+npm run test:franchise --workspace apps/tirgus
+npm run verify:franchise-ui --workspace apps/tirgus -- --build --screenshots
+```
+
+DB/API tests izmanto tikai sintētisku PGlite, arī ar platām sākotnējām ACL.
+UI pārbaudei vajadzīgs izolēts checkout bez privātiem `.env` failiem. Tā
+izmanto loopback serveri, īstās API/migrācijas darbības atmiņas DB un aizvietotu
+identitātes pakalpojumu — nesūta e-pastus un neveido produkcijas kontus.
+Paroles un Google callback ir fiktīvi. Šādas pārbaudes būvi nekad neizvietot
+produkcijā. Testa Node WASM flags nav ražošanas iestatījums vai NODE_OPTIONS vērtība.
+
+## Atsevišķais kabinets: agrākais prelaunch
 
 `apps/kabinets` ir atsevišķs Next.js 16 / React 19 workspace — ne tirgus
 `/profils` aizvietotājs. Šajā posmā tas ir skaidri marķēts **prelaunch** pamats
@@ -116,7 +183,7 @@ domēna verifikāciju, sertifikātu un faktisko piesaisti pareizajam projektam.
 izdomātiem ID nav jāveido. Šim prelaunch posmam Supabase/service atslēgas
 nav vajadzīgas — nekopēt tirgus noslēpumus jaunajā projektā.
 
-### Publicēšanas stāvoklis — pārbaudīts 2026-12-22 (UTC)
+### Pirmā posma publicēšanas momentuzņēmums — 2026-12-22 (UTC)
 
 Vercel komanda: `dzenisrolands-7290s-projects`. Abas lietotnes izvietotas no
 atsevišķām tīrām repozitoriju kopijām; tirgus projekts nav pārsaistīts vai
@@ -171,8 +238,7 @@ pārizvietots šo partneru lapu publicēšanas ietvaros.
    projekta GitHub repo, saglabājot Root Directory `apps/kabinets`. Šī README
    komitēšana pati neapvieno zarus vai neieslēdz automātisku izvietošanu.
 4. `www` pāreju no Wix plānot atsevišķi pēc visas jaunās vietnes pārbaudes.
-   Tirgus uzaicinājumus neieslēgt, kamēr
-   `https://www.izipizi.lv/partneriem` nerāda paredzēto publicēto lapu.
+   Tirgus jaunā `/fransize` sadaļa un tās vietējās saites no šīs pārejas nav atkarīgas.
 
 Publiskā lapa `/partneriem` atrodas **atsevišķajā `izipizi-web` repozitorijā**.
 Tur `web/partneriem-status.json` noklusēti ir `cabinetReady:false`; kabineta
@@ -182,11 +248,13 @@ neieslēgt tikai tāpēc, ka šis prelaunch pamats ir uzbūvēts: vispirms vajad
 pārskatīts datu/auth slānis un partneru izolācijas pārbaudes.
 
 Tirgus sākumlapas/kājenes aicinājumus kontrolē būves mainīgais
-`NEXT_PUBLIC_PARTNERS_PAGE_ENABLED=true`. Tas ir **izslēgts pēc noklusējuma**;
-ieslēgt tikai pēc `https://www.izipizi.lv/partneriem` publicēšanas un pārbaudes.
+`NEXT_PUBLIC_PARTNERS_PAGE_ENABLED`. Vietējās `/fransize` saites ir redzamas
+pēc noklusējuma; skaidrs `false` tās paslēpj, bet nepiešķir vai neatņem konta
+tiesības un neaizvieto servera backend pauzi.
 Saites satur tikai statiskus UTM. Aicinājumi nav redzami grozā, apmaksā,
 autorizācijas, admina, pārdevēja paneļa un privātās izsekošanas maršrutos.
-DNS pāreja, partneru auth/DB slānis un pilnais finanšu kabinets nav aktivizēti.
+DNS pāreja un pilnais finanšu kabinets nav aktivizēti. Jaunā tirgus pieteikumu
+slāņa migrācijas/publicēšanas gatavība ir atsevišķa, kā aprakstīts iepriekš.
 
 ```powershell
 npm run verify:partner-entry-ui --workspace apps/tirgus -- --build
