@@ -5,11 +5,16 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { safeInternalRedirect } from "@/lib/safe-redirect";
 
-export function LoginForm() {
+export function LoginForm({ destination, registerHref = "/register", registerLabel = "Reģistrēties" }: {
+  destination?: string;
+  registerHref?: string;
+  registerLabel?: string;
+} = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") ?? "";
+  const next = safeInternalRedirect(destination ?? searchParams.get("next"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
@@ -23,13 +28,19 @@ export function LoginForm() {
 
   async function handleGoogle() {
     setGoogleLoading(true);
-    const callbackUrl = next
-      ? `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`
-      : `${location.origin}/auth/callback`;
-    await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: callbackUrl },
-    });
+    setError("");
+    try {
+      const callbackUrl = `${location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: callbackUrl },
+      });
+      if (oauthError) throw oauthError;
+    } catch {
+      setError("Google pieslēgšanos neizdevās sākt. Mēģini vēlreiz.");
+    } finally {
+      setGoogleLoading(false);
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -37,11 +48,9 @@ export function LoginForm() {
     setError("");
     setLoading(true);
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
-      if (next) { router.push(next); router.refresh(); return; }
-      // Always land on homepage after login — admin is via direct URL only
-      router.push("/");
+      router.push(next);
       router.refresh();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -100,7 +109,8 @@ export function LoginForm() {
         </p>
         <form onSubmit={handleForgotPassword} className="mt-4 space-y-3">
           {forgotError && <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{forgotError}</div>}
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+          <label htmlFor="recovery-email" className="sr-only">E-pasts</label>
+          <input id="recovery-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)}
             className="input w-full" placeholder="E-pasts" required autoFocus />
           <button type="submit" disabled={forgotLoading} className="btn-primary w-full py-2.5 flex items-center justify-center gap-2">
             {forgotLoading && <Loader2 size={16} className="animate-spin" />}
@@ -138,12 +148,14 @@ export function LoginForm() {
 
         <form onSubmit={handleSubmit} className="space-y-3">
           {error && <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+          <label htmlFor="login-email" className="sr-only">E-pasts</label>
+          <input id="login-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)}
             className="input w-full" placeholder="E-pasts" required />
           <div className="relative">
-            <input type={showPass ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)}
+            <label htmlFor="login-password" className="sr-only">Parole</label>
+            <input id="login-password" autoComplete="current-password" type={showPass ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)}
               className="input w-full pr-10" placeholder="Parole" required />
-            <button type="button" onClick={() => setShowPass(!showPass)}
+            <button type="button" aria-label={showPass ? "Paslēpt paroli" : "Parādīt paroli"} aria-pressed={showPass} onClick={() => setShowPass(!showPass)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
               {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
@@ -165,7 +177,7 @@ export function LoginForm() {
 
         <p className="mt-5 text-center text-sm text-gray-500">
           Nav konta?{" "}
-          <Link href="/register" className="font-medium text-brand-600 hover:underline">Reģistrēties</Link>
+          <Link href={registerHref} className="font-medium text-brand-600 hover:underline">{registerLabel}</Link>
         </p>
     </>
   );

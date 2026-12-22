@@ -61,7 +61,7 @@ export function EmailSubscribeBanner() {
     }
   }
 
-  if (!visible || pathname.startsWith("/listing/")) return null;
+  if (!visible || pathname.startsWith("/listing/") || /^\/fransize(?:\/|$)/.test(pathname)) return null;
 
   return (
     <div className="fixed bottom-20 left-4 right-4 z-40 mx-auto max-w-lg md:bottom-6">
