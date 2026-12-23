@@ -62,7 +62,7 @@ try {
   const screenshots = process.argv.includes("--screenshots");
   const captureFolder = resolve(app, "test-results/locker-ui");
   if (screenshots) mkdirSync(captureFolder, { recursive: true });
-  for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
+  for (const viewport of [{ width: 1440, height: 1000 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
     const context = await browser.newContext({ viewport, serviceWorkers: "block" });
     const forbiddenWrites = [], errors = [];
     await context.route("**/*", async route => {
@@ -88,8 +88,26 @@ try {
     await expect(card).toContainText("Starp DEPO un Business Garden.");
     await expect(card.locator('[data-locker-image="photo"]')).toBeVisible();
     await expect(page.locator('#zonas').getByText("Mārupes pakomāts", { exact: true })).toHaveCount(0);
-    const locationCards = page.locator('#pakomati [data-locker-id]');
+    const locationCards = page.locator('#pakomati [data-locker-status="open"]');
     await expect(locationCards).toHaveCount(8);
+    await expect(page.locator('#pakomati [data-locker-status="coming-soon"]')).toHaveCount(2);
+    for (const id of ["tinuzi", "kekava"]) {
+      const upcoming = page.locator(`[data-locker-id="${id}"]`);
+      await expect(upcoming).toContainText("Drīzumā");
+      await expect(upcoming.locator("a")).toHaveCount(0);
+    }
+    if (viewport.width >= 640) {
+      const sigulda = await page.locator('[data-locker-id="sigulda"]').boundingBox();
+      const dundaga = await page.locator('[data-locker-id="dundaga"]').boundingBox();
+      expect(Math.abs(sigulda.y - dundaga.y)).toBeLessThan(2);
+      expect(dundaga.x).toBeGreaterThan(sigulda.x);
+    }
+    const banner = page.locator("[data-franchise-banner]");
+    await expect(banner.getByRole("link", { name: "Par franšīzes iespējām" })).toHaveAttribute("href", "/fransize");
+    const bannerBelowGrid = await banner.evaluate(element =>
+      element.getBoundingClientRect().top > document.querySelector("[data-locker-grid]").getBoundingClientRect().bottom);
+    expect(bannerBelowGrid).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
     for (const location of await locationCards.all()) {
       const image = location.locator("img");
       await expect(image).toHaveCount(1);
@@ -138,6 +156,7 @@ try {
     expect(forbiddenWrites).toEqual([]);
     expect(errors).toEqual([]);
     results.push({ viewport, correctMarupeAddress: true, mapsLink: true, allEightImagesLoaded: true, duplicateListAbsent: true,
+      upcomingNestePoints: true, siguldaDundagaAdjacent: viewport.width >= 640, franchiseBannerBelowPoints: true,
       catalogToCart: true, canonicalQuoteAndConfirmation: true, realOrderCreated: false });
     await context.close();
   }

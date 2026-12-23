@@ -33,6 +33,6 @@
   },
   { "id": "sigulda", "name": "Sigulda", "address": "Rūdolfa Blaumaņa iela 2", "city": "Sigulda", "hours": "24/7",
     "photo": { "src": "/images/lockers/sigulda.webp", "alt": "Siguldas IziPizi pakomāts Rūdolfa Blaumaņa ielā 2", "credit": "Google Maps", "sourceUrl": "https://www.google.com/maps?cid=3582423007414137827" } },
-  { "id": "tinuzi", "name": "Tinūžu NESTE", "address": "Siguldas šoseja / NESTE", "city": "Tinūži", "hours": "24/7", "coming_soon": true },
+  { "id": "tinuzi", "name": "Tīnūžu NESTE", "address": "Siguldas šoseja / NESTE", "city": "Tīnūži", "hours": "24/7", "coming_soon": true },
   { "id": "kekava", "name": "Ķekavas NESTE", "address": "Rīgas iela / NESTE", "city": "Ķekava", "hours": "24/7", "coming_soon": true }
 ]
