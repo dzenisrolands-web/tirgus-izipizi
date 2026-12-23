@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { openLockers as lockers } from "@/lib/locker-policy";
+import { openLockers as lockers, publicLockers } from "@/lib/locker-policy";
 import {
   Package, MapPin, Truck, Thermometer, Snowflake,
   CheckCircle, Zap, ArrowRight, ChevronDown,
@@ -24,6 +24,13 @@ export const metadata: Metadata = {
     type: "website" as const,
   },
 };
+
+const listedLockers = [
+  ...lockers.filter(locker => locker.id !== "dundaga"),
+  ...publicLockers.filter(locker => locker.coming_soon && ["tinuzi", "kekava"].includes(locker.id)),
+];
+const dundaga = lockers.find(locker => locker.id === "dundaga");
+if (dundaga) listedLockers.splice(listedLockers.findIndex(locker => locker.id === "sigulda") + 1, 0, dundaga);
 
 const FAQ = [
   {
@@ -178,24 +185,28 @@ export default function PiegadePage() {
           <h2 className="mb-8 text-2xl font-extrabold text-gray-900 text-center">
             Pārtikas pakomātu vietas
           </h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {lockers.filter(l => !l.pickup_only).map((locker) => (
+          <div data-locker-grid className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {listedLockers.map((locker) => (
               <LockerCard key={locker.id} locker={locker} showProducts />
             ))}
           </div>
-          {lockers.some(l => l.pickup_only) && (
-            <div className="mt-4">
-              <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-gray-400">Tikai saņemšana (bez kurjera piegādes)</p>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {lockers.filter(l => l.pickup_only).map((locker) => (
-                  <LockerCard key={locker.id} locker={locker} showProducts />
-                ))}
-              </div>
-            </div>
-          )}
           <p className="mt-5 text-center text-xs text-gray-400">
-            Pakomātu darba laiks norādīts pie katras vietas. Temperatūras kontrole: +2°C līdz −18°C.
+            Atvērto pakomātu darba laiks norādīts pie katras vietas. Punktos ar atzīmi “Drīzumā” pasūtījumi vēl nav pieejami.
           </p>
+          <aside data-franchise-banner aria-labelledby="locker-franchise-title"
+            className="relative mt-8 overflow-hidden rounded-3xl border border-brand-400/30 bg-[#192635] p-6 text-white shadow-lg sm:p-8">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-purple-500/20 blur-3xl" />
+            <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="max-w-xl">
+                <p className="text-xs font-bold uppercase tracking-widest text-brand-300">Attīstām IziPizi tīklu kopā</p>
+                <h3 id="locker-franchise-title" className="mt-2 text-2xl font-extrabold sm:text-3xl">Kļūsti par IziPizi franšīzes partneri!</h3>
+                <p className="mt-3 text-sm leading-relaxed text-gray-300">Vēlies IziPizi punktu savā pilsētā vai iesaistīties esoša punkta attīstībā? Iepazīsti sadarbības iespējas un sper pirmo soli.</p>
+              </div>
+              <Link href="/fransize" className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-brand-400 px-6 py-3 text-sm font-bold text-[#192635] transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-300">
+                Par franšīzes iespējām <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+            </div>
+          </aside>
         </section>
 
         {/* ── pārtikas pakomātA BONUSI — 3 KARTIŅAS ── */}

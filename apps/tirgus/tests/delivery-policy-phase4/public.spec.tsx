@@ -172,7 +172,8 @@ test("home totals, postcode information and llms use the current open registry",
   expect(zones).not.toContain("Mārupes pakomāts");
   expect(zones).not.toContain("Vērdiņu iela 3");
   const delivery = render(<Delivery />);
-  expect(delivery('[data-locker-id]')).toHaveLength(openLockers.length);
+  expect(delivery('[data-locker-status="open"]')).toHaveLength(openLockers.length);
+  expect(delivery('[data-locker-status="coming-soon"]')).toHaveLength(2);
   expect(delivery("body").text().match(/Vērdiņu iela 3/g)).toHaveLength(1);
   const body = await (await llms()).text();
   expect(body).toContain(`currently ${openLockers.length} open locations`);
@@ -189,6 +190,32 @@ test("approved local locker photos render with credit instead of an unrelated Go
   expect($("img").attr("alt")).toBe(locker.photo.alt);
   expect($("figcaption").text()).toContain("IziPizi");
   expect($("figcaption a").attr("href")).toBe(locker.photo.sourceUrl);
+});
+
+test("upcoming Neste points are informational only and Dundaga shares the Sigulda row", () => {
+  const $ = render(<Delivery />);
+  const grid = $("[data-locker-grid]");
+  const ids = grid.children("[data-locker-id]").toArray().map(element => $(element).attr("data-locker-id"));
+  expect(ids.indexOf("dundaga")).toBe(ids.indexOf("sigulda") + 1);
+  for (const columns of [2, 3]) {
+    expect(Math.floor(ids.indexOf("dundaga") / columns)).toBe(Math.floor(ids.indexOf("sigulda") / columns));
+  }
+  expect($('[data-locker-id="dundaga"]').text()).toContain("Tikai vietēja saņemšana");
+  for (const [id, name] of [["tinuzi", "Tīnūžu NESTE"], ["kekava", "Ķekavas NESTE"]]) {
+    const card = grid.find(`[data-locker-id="${id}"]`);
+    expect(card).toHaveLength(1);
+    expect(card.text()).toContain(name);
+    expect(card.text()).toContain("Drīzumā");
+    expect(card.text()).not.toContain("24/7");
+    expect(card.find("a")).toHaveLength(0);
+    expect(getOpenLocker(id)).toBeUndefined();
+  }
+  expect(grid.find('[data-locker-id="saga"], [data-locker-id="tukums"]')).toHaveLength(0);
+  const banner = $("[data-franchise-banner]");
+  expect(banner).toHaveLength(1);
+  expect(banner.text()).toContain("Kļūsti par IziPizi franšīzes partneri");
+  expect(banner.find('a[href="/fransize"]')).toHaveLength(1);
+  expect(grid.nextAll("[data-franchise-banner]")).toHaveLength(1);
 });
 
 test("seller and admin selections use the open registry rather than separate hardcoded lists", () => {
