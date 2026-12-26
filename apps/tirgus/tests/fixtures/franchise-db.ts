@@ -10,6 +10,7 @@ export const franchiseIds = {
   admin: "10000000-0000-4000-8000-000000000013",
 };
 export const migrationSql = () => readFileSync(resolve(__dirname, "../../../../supabase/migrations/202612220001_franchise_entry.sql"), "utf8");
+export const sourceMigrationSql = () => readFileSync(resolve(__dirname, "../../../../supabase/migrations/202612260001_franchise_source.sql"), "utf8");
 export const applicationPayload = () => ({
   contactName: "Fixture partner", phone: "+37120000000", city: "Fixture city",
   interest: "new-point", company: "", message: "", consentVersion: FRANCHISE_CONSENT_VERSION,
@@ -18,7 +19,7 @@ export const applicationBody = (requestId: string, patch: Partial<FranchiseAppli
   contactName: "Fixture partner", phone: "+37120000000", city: "Fixture city", interest: "new-point",
   company: "", message: "", consent: true, requestId, expectedRevision: 0, ...patch,
 });
-export async function franchiseDatabase() {
+export async function franchiseDatabase(withSource = true) {
   const db = new PGlite();
   await db.exec(`
     CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS;
@@ -29,6 +30,7 @@ export async function franchiseDatabase() {
     INSERT INTO auth.users VALUES('${franchiseIds.alice}'),('${franchiseIds.bob}'),('${franchiseIds.admin}');
   `);
   await db.exec(migrationSql());
+  if (withSource) await db.exec(sourceMigrationSql());
   return db;
 }
 export async function queryAs<T>(db: PGlite, role: "anon" | "authenticated" | "service_role", sql: string, params: unknown[] = []) {

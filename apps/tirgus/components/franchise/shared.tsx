@@ -3,11 +3,17 @@
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { franchiseSource, withFranchiseSource } from "@/lib/franchise-attribution";
 import { supabase } from "@/lib/supabase";
 import { FRANCHISE_LOGIN, FRANCHISE_SCHEMA_VERSION, type FranchiseReadinessResponse } from "@/lib/franchise-contract";
 
 export const fieldClass = "input mt-1.5 w-full";
 export const secondaryClass = "inline-flex items-center justify-center rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50";
+
+export function useFranchiseSource() {
+  return franchiseSource(useSearchParams()?.get("no"));
+}
 
 export function Contact() {
   return <div className="text-sm leading-7 text-gray-600"><p className="font-semibold text-gray-900">Rolands Dzenis</p><a className="block break-all hover:underline" href="mailto:rolands.dzenis@izipizi.lv">rolands.dzenis@izipizi.lv</a><a href="tel:+37120031552" className="hover:underline">+371 20031552</a></div>;
@@ -80,7 +86,8 @@ export function apiErrorText(error: unknown): string {
 }
 
 export function LoginNotice() {
-  return <Notice>Lai droši apskatītu savu pieteikumu, <Link className="font-semibold underline" href={FRANCHISE_LOGIN}>pieslēdzies esošajam kontam</Link>. Pircēja vai ražotāja konts nav jāmaina.</Notice>;
+  const source = useFranchiseSource();
+  return <Notice>Lai droši apskatītu savu pieteikumu, <Link className="font-semibold underline" href={withFranchiseSource(FRANCHISE_LOGIN, source)}>pieslēdzies esošajam kontam</Link>. Pircēja vai ražotāja konts nav jāmaina.</Notice>;
 }
 
 export function PrivateLoading() {

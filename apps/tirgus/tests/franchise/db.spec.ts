@@ -12,7 +12,10 @@ test.afterEach(async () => { await db?.close(); });
 const submit = (user = franchiseIds.alice, request = randomUUID(), expected = 0, payload = applicationPayload()) =>
   franchiseDbRpc(db, "marketplace_partner_submit", {
     p_user_id: user, p_email: "partner@example.invalid", p_payload: payload, p_request_id: request, p_expected_revision: expected,
-  }) as Promise<FranchiseState>;
+  }).then(value => {
+    const { application, membership } = value as FranchiseState;
+    return { application, membership };
+  });
 const review = (state: FranchiseState, action = "approve", request = randomUUID(), reason = "Checked by fixture operator") =>
   franchiseDbRpc(db, "marketplace_partner_review", {
     p_actor_id: franchiseIds.admin, p_application_id: state.application!.id, p_action: action,
@@ -21,7 +24,7 @@ const review = (state: FranchiseState, action = "approve", request = randomUUID(
 async function auditCount() { return (await db.query<{ count: number }>("SELECT count(*)::int AS count FROM marketplace_partner_audit")).rows[0].count; }
 
 test("migration revokes inherited raw ACLs, enables RLS and grants only narrow service RPCs", async () => {
-  expect(await franchiseDbRpc(db, "marketplace_partner_ready")).toEqual({ ready: true, version: "franchise-entry-v1" });
+  expect(await franchiseDbRpc(db, "marketplace_partner_ready")).toEqual({ ready: true, version: "franchise-entry-v2" });
   for (const role of ["anon","authenticated","service_role"] as const) {
     for (const table of ["applications","memberships","audit"]) {
       for (const privilege of ["SELECT","INSERT","UPDATE","DELETE"]) {

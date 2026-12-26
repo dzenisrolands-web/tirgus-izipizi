@@ -22,7 +22,7 @@ test("the home CTA is home-only and footer links retain campaign attribution wit
   const footer = new URL(partnerInvitationHref("/catalog", "footer", true)!);
   expect(home.origin + home.pathname).toBe(PARTNER_LANDING_URL);
   expect(footer.origin + footer.pathname).toBe(PARTNER_LANDING_URL);
-  expect([...home.searchParams]).toEqual([["utm_source", "tirgus"], ["utm_medium", "homepage_cta"], ["utm_campaign", "partneri"]]);
+  expect([...home.searchParams]).toEqual([["utm_source", "tirgus"], ["utm_medium", "homepage_cta"], ["utm_campaign", "partneri"], ["no", "tirgus"]]);
   expect(footer.searchParams.get("utm_medium")).toBe("footer");
   expect(partnerInvitationHref("/catalog", "home", true)).toBeNull();
 });
@@ -43,13 +43,13 @@ test("local franchise invitations are visible by default with explicit disable a
   try {
     delete process.env.NEXT_PUBLIC_PARTNERS_PAGE_ENABLED;
     expect(markup("/", "home")).toContain('data-partner-invitation="home"');
-    expect(markup("/", "footer")).toContain("Franšīzes partneriem");
+    expect(markup("/", "footer")).toContain("Kļūsti par pakomāta partneri");
     process.env.NEXT_PUBLIC_PARTNERS_PAGE_ENABLED = "false";
     expect(markup("/", "home")).toBe("");
     expect(markup("/", "footer")).toBe("");
     process.env.NEXT_PUBLIC_PARTNERS_PAGE_ENABLED = "true";
     expect(markup("/", "home")).toContain('data-partner-invitation="home"');
-    expect(markup("/", "footer")).toContain("Franšīzes partneriem");
+    expect(markup("/", "footer")).toContain("Kļūsti par pakomāta partneri");
     expect(markup("/admin", "home")).toBe("");
     expect(markup("/cart", "footer")).toBe("");
     expect(markup("/catalog", "home")).toBe("");

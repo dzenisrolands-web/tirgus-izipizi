@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Poppins } from "next/font/google";
 import "./globals.css";
 import { Nav } from "@/components/nav";
 import { IziPiziNetworkBar } from "@/components/izipizi-network-bar";
@@ -23,6 +23,8 @@ const inter = Inter({
   subsets: ["latin", "latin-ext"],
   variable: "--font-inter",
 });
+
+const franchiseFont = Poppins({ subsets: ["latin", "latin-ext"], weight: ["300", "400", "600", "700"], variable: "--font-franchise", display: "swap" });
 
 const BASE_URL = "https://tirgus.izipizi.lv";
 
@@ -140,7 +142,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="lv" className={inter.variable}>
+    <html lang="lv" className={`${inter.variable} ${franchiseFont.variable}`}>
       <head>
         {/* Disable Android Chrome's "Auto Dark Theme" \u2014 site is light-mode by design */}
         <meta name="color-scheme" content="light" />
@@ -175,7 +177,6 @@ export default function RootLayout({
         <PublicChrome>
         <CookieConsent />
         <EmailSubscribeBanner />
-        <PartnerInvitation placement="home" />
         <footer className="mt-20 border-t border-gray-100 bg-gray-50">
           <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
             <div className="grid grid-cols-2 gap-8 md:grid-cols-4">

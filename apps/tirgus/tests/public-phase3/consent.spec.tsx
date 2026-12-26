@@ -12,6 +12,7 @@ import {
 } from "../../lib/analytics-consent";
 import { observePwaAnalytics } from "../../lib/pwa-analytics";
 import { ConsentedAnalytics } from "../../components/consented-analytics";
+import { trackFranchiseClick, trackFranchiseSubmission } from "../../lib/franchise-analytics";
 
 type Script = { id: string; async: boolean; src: string };
 const target = new EventTarget();
@@ -92,6 +93,25 @@ test.afterAll(() => {
     else Reflect.deleteProperty(globalThis, key);
   }
   globalThis.fetch = originalFetch;
+});
+
+test("franchise events require current consent and contain only whitelisted non-personal parameters", () => {
+  trackFranchiseClick("home"); trackFranchiseSubmission();
+  expect(commands()).toEqual([]);
+  saveConsent(choice(true));
+  trackFranchiseClick("home"); trackFranchiseClick("footer"); trackFranchiseClick("about");
+  trackFranchiseSubmission();
+  expect(commands().filter(command => command[0] === "event")).toEqual([
+    ["event", "fransize_click", { placement: "home" }],
+    ["event", "fransize_click", { placement: "footer" }],
+    ["event", "fransize_click", { placement: "about" }],
+    ["event", "fransize_pieteikums"],
+  ]);
+  saveConsent(choice(false));
+  const count = commands().length;
+  trackFranchiseClick("home"); trackFranchiseSubmission();
+  expect(commands()).toHaveLength(count);
+  expect(sent).toHaveLength(0);
 });
 
 test("SSR/default/reject-all never loads or sends analytics", () => {

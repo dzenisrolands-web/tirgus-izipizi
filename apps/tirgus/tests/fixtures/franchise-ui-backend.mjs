@@ -7,6 +7,7 @@ const ids = {
   alice: "10000000-0000-4000-8000-000000000011",
   bob: "10000000-0000-4000-8000-000000000012",
   admin: "10000000-0000-4000-8000-000000000013",
+  carol: "10000000-0000-4000-8000-000000000014",
 };
 export function franchiseFixtureSession(name) {
   const user = {
@@ -39,8 +40,9 @@ async function getDatabase() {
       GRANT USAGE ON SCHEMA public TO anon,authenticated,service_role;
       ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon,authenticated,service_role;
       ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon,authenticated,service_role;
-      INSERT INTO auth.users VALUES('${ids.alice}'),('${ids.bob}'),('${ids.admin}');`);
+      INSERT INTO auth.users VALUES('${ids.alice}'),('${ids.bob}'),('${ids.admin}'),('${ids.carol}');`);
     await db.exec(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../../supabase/migrations/202612220001_franchise_entry.sql"), "utf8"));
+    await db.exec(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../../supabase/migrations/202612260001_franchise_source.sql"), "utf8"));
     return db;
   })();
   return database;

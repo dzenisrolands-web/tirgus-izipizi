@@ -66,8 +66,8 @@ try {
   const chrome = "C:/Program Files/Google/Chrome/Application/chrome.exe";
   browser = await chromium.launch({ ...(existsSync(chrome) ? { executablePath: chrome } : {}), headless: true });
   const results = [];
-  for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
-    const actor = viewport.width === 1440 ? "alice" : "bob";
+  for (const viewport of [{ width: 1280, height: 1000 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
+    const actor = viewport.width === 1280 ? "alice" : viewport.width === 768 ? "carol" : "bob";
     const mode = { ready: true, signupSession: false };
     const authCalls = [], applicationWrites = [], reviewWrites = [], forbidden = [], errors = [];
     const context = await browser.newContext({ viewport, serviceWorkers: "block" });
@@ -79,8 +79,8 @@ try {
             const redirect = new URL(url.searchParams.get("redirect_to"));
             expect(redirect.origin).toBe(origin);
             expect(redirect.pathname).toBe("/auth/callback");
-            expect(redirect.searchParams.get("next")).toBe("/fransize/kabinets");
-            const callback = new URL(origin + "/auth/callback?next=%2Ffransize%2Fkabinets");
+            expect(redirect.searchParams.get("next")).toBe("/fransize/kabinets?no=tirgus");
+            const callback = new URL(origin + "/auth/callback?next=%2Ffransize%2Fkabinets%3Fno%3Dtirgus");
             if (url.searchParams.has("code_challenge")) callback.searchParams.set("code", "fixture-code");
             else {
               const session = franchiseFixtureSession(user);
@@ -98,7 +98,7 @@ try {
         }
         if (url.origin !== origin) return route.abort();
         if (url.pathname === "/api/security/csp-report") return route.fulfill({ status: 204 });
-        if (url.pathname === "/api/fransize/readiness" && !state.ready) return route.fulfill({ status: 503, json: { ready: false, version: "franchise-entry-v1" } });
+        if (url.pathname === "/api/fransize/readiness" && !state.ready) return route.fulfill({ status: 503, json: { ready: false, version: "franchise-entry-v2" } });
         if (request.method() === "POST") {
           if (url.pathname === "/api/fransize/application") applicationWrites.push(request.postDataJSON());
           else if (url.pathname === "/api/admin/fransize") reviewWrites.push(request.postDataJSON());
@@ -110,12 +110,31 @@ try {
     await routes(context, actor, mode);
     const page = await context.newPage();
     page.on("pageerror", error => errors.push(error.message));
-    await page.goto(origin + "/fransize", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Vietējais kļūst tuvāks");
-    await expect(page.locator('a[href="mailto:rolands.dzenis@izipizi.lv"]').first()).toBeVisible();
+    await page.goto(origin + "/", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "Tikai būtiskās", exact: true }).click();
+    const invitation = page.locator('[data-partner-invitation="home"]');
+    await expect(invitation).toHaveCount(1);
+    const homeLogo = invitation.locator("img");
+    await homeLogo.scrollIntoViewIfNeeded();
+    await expect.poll(() => homeLogo.evaluate(element => element.complete && element.naturalWidth > 0)).toBe(true);
+    await expect(page.locator('[data-partner-invitation="footer"] a')).toHaveAttribute("href", "/fransize?no=tirgus");
+    if (screenshots) await invitation.screenshot({ path: resolve(capture, `home-${viewport.width}.png`) });
+    await invitation.getByRole("link", { name: "Nāc pulkā!", exact: true }).click();
+    await expect(page).toHaveURL(origin + "/fransize?no=tirgus");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Klājam Latvijai");
+    await expect(page.locator('a[href="mailto:birojs@izipizi.lv"]').first()).toBeVisible();
+    for (const image of await page.locator('main img[src*="franchise"], main img[srcset*="franchise"]').all()) {
+      await image.scrollIntoViewIfNeeded();
+      await expect.poll(() => image.evaluate(element => element.complete && element.naturalWidth > 0)).toBe(true);
+    }
+    const applyAnchor = page.locator('a[href="#pieteikties"]');
+    await applyAnchor.focus();
+    expect(await applyAnchor.evaluate(element => parseFloat(getComputedStyle(element).outlineWidth))).toBeGreaterThan(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
+    expect(await page.locator("main").innerText()).not.toMatch(/18,25|13,25|Vēl 5 pakomāti/);
     if (screenshots) await page.screenshot({ path: resolve(capture, `information-${viewport.width}.png`), fullPage: true });
     mode.ready = false;
-    await page.goto(origin + "/fransize/registreties", { waitUntil: "domcontentloaded" });
+    await page.goto(origin + "/fransize/registreties?no=tirgus", { waitUntil: "domcontentloaded" });
     await expect(page.getByText(/Partneru reģistrācija un pieteikumu pieņemšana pašlaik nav pieejama/)).toBeVisible();
     await expect(page.locator('input[type="password"]')).toHaveCount(0);
     mode.ready = true;
@@ -131,15 +150,20 @@ try {
     await page.getByLabel("Parole", { exact: true }).fill("nonfunctional-fixture-password");
     await page.getByRole("button", { name: "Izveidot kontu", exact: true }).click();
     await page.getByRole("link", { name: "Turpināt uz pieteikumu" }).click();
+    await page.goto(origin + "/fransize?no=tirgus#pieteikties", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await page.getByLabel("Kontaktpersona *", { exact: true }).fill(`PRIVATE_FRANCHISE_${viewport.width}`);
     await page.getByLabel("Tālrunis *", { exact: true }).fill("+37120000000");
     await page.getByLabel("Pilsēta *", { exact: true }).fill("Mārupe");
     await page.getByRole("checkbox").check();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
     await page.getByRole("button", { name: "Iesniegt pieteikumu", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Pieteikums izskatīšanā" })).toBeVisible();
     expect(applicationWrites).toHaveLength(1);
     expect(applicationWrites[0].requestId).toMatch(/^[0-9a-f-]{36}$/);
     expect(applicationWrites[0]).not.toHaveProperty("user_id");
+    expect(applicationWrites[0].source).toBe("tirgus");
+    expect(applicationWrites[0].website).toBe("");
     if (screenshots) await page.screenshot({ path: resolve(capture, `pending-${viewport.width}.png`), fullPage: true });
     const adminContext = await browser.newContext({ viewport, serviceWorkers: "block" });
     await routes(adminContext, "admin", { ready: true, signupSession: true });
@@ -178,26 +202,27 @@ try {
     await routes(loginContext, actor, mode);
     const loginPage = await loginContext.newPage();
     loginPage.on("pageerror", error => errors.push(error.message));
-    await loginPage.goto(origin + "/fransize/login?next=https%3A%2F%2Fexternal.invalid", { waitUntil: "domcontentloaded" });
+    await loginPage.goto(origin + "/fransize/login?no=tirgus&next=https%3A%2F%2Fexternal.invalid", { waitUntil: "domcontentloaded" });
     await loginPage.getByLabel("E-pasts", { exact: true }).fill(`${actor}@example.invalid`);
     await loginPage.getByLabel("Parole", { exact: true }).fill("nonfunctional-fixture-password");
     await loginPage.getByRole("button", { name: "Pieslēgties", exact: true }).click();
-    await expect(loginPage).toHaveURL(origin + "/fransize/kabinets");
+    await expect(loginPage).toHaveURL(origin + "/fransize/kabinets?no=tirgus");
     await expect(loginPage.getByRole("heading", { name: "Pieteikums apstiprināts" })).toBeVisible();
     await loginContext.close();
     const oauthContext = await browser.newContext({ viewport, serviceWorkers: "block" });
     await routes(oauthContext, actor, mode);
     const oauthPage = await oauthContext.newPage();
     oauthPage.on("pageerror", error => errors.push(error.message));
-    await oauthPage.goto(origin + "/fransize/login", { waitUntil: "domcontentloaded" });
+    await oauthPage.goto(origin + "/fransize/login?no=tirgus", { waitUntil: "domcontentloaded" });
     await oauthPage.getByRole("button", { name: "Turpināt ar Google", exact: true }).click();
-    await expect(oauthPage).toHaveURL(origin + "/fransize/kabinets", { timeout: 15000 });
+    await expect(oauthPage).toHaveURL(origin + "/fransize/kabinets?no=tirgus", { timeout: 15000 });
     await expect(oauthPage.getByRole("heading", { name: "Pieteikums apstiprināts" })).toBeVisible();
     await oauthContext.close();
     for (const current of [page, admin]) if (await current.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)) throw new Error("Franchise UI overflow.");
     expect(forbidden).toEqual([]);
     expect(errors).toEqual([]);
     results.push({ viewport, unavailableSignupBlocked: true, emailAndSessionStatesHonest: true,
+      sourcePreservedAcrossAuth: true, offerAndMediaChecked: true, homepageSingleInvitation: true, keyboardFocusChecked: true, authenticatedOfferForm: true,
       realSyntheticSubmission: true, approvalSuspendResume: true, passwordLogin: true, googleCallback: true, rolesUnchanged: true });
     await adminContext.close();
     await context.close();

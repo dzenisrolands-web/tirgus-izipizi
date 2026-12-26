@@ -74,6 +74,7 @@ export function createPageviewSender() {
     if (!hasConsent("analytics") || path === lastPath) return;
     lastPath = path;
     if (/^\/(?:admin|dashboard|pasutijums)(?:\/|$)/.test(path)) return;
+    if (/^\/fransize\/(?:login|registreties|kabinets)(?:\/|$)/.test(path)) return;
     syncAnalyticsConsent();
     googleWindow().gtag?.("event", "page_view", { page_path: path });
     if (!hasConsent("analytics")) return;

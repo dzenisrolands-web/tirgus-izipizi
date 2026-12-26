@@ -1,3 +1,4 @@
+import { PartnerInvitation } from "@/components/partner-invitation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -640,6 +641,8 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      <PartnerInvitation placement="home" />
 
     </div>
     </>
