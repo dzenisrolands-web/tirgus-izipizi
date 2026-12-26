@@ -89,6 +89,25 @@ test("every open location has a local WebP and attribution; illustrative assets 
   }
 });
 
+test("Dundaga and Ilukstes use approved uncropped photos while unapproved replacements stay unchanged", () => {
+  const $ = render(<Delivery />);
+  for (const [id, filename, alt, sourceUrl] of [
+    ["dundaga", "dundaga.webp", "IziPizi pakomāts Dundagas tirgū", "https://static.lsm.lv/media/2024/07/large/1/o4iq.jpg"],
+    ["iukstes", "ilukstes-40a.webp", "IziPizi pakomāts Ilūkstes ielā 40A", "https://franchising.lv/wp-content/uploads/2026/06/05_IziPizi_Ilukstes40A_konteiners_plasais.jpg"],
+  ]) {
+    const locker = getOpenLocker(id)!;
+    expect(locker.photo).toMatchObject({ src: `/images/lockers/${filename}`, alt, sourceUrl, fitContain: true });
+    const card = $(`[data-locker-id="${id}"]`);
+    expect(card.find('[data-locker-image="photo"]')).toHaveLength(1);
+    expect(card.find("img").attr("alt")).toBe(alt);
+    expect(card.find("img").hasClass("object-contain")).toBe(true);
+    expect(card.find("figcaption a").attr("href")).toBe(sourceUrl);
+    expect(card.find("figcaption").text()).not.toContain("Ilustratīvs attēls");
+  }
+  expect(getOpenLocker("brivibas")!.photo).toMatchObject({ src: "/images/lockers/izipizi-illustration.webp", illustrative: true });
+  expect(getOpenLocker("salaspils")!.photo!.src).toBe("/images/lockers/salaspils.webp");
+});
+
 test("a location with no approved photo still has an honest fallback", () => {
   const $ = render(<LockerCard locker={{ ...getOpenLocker("business_garden")!, photo: undefined }} />);
   expect($('[data-locker-image="placeholder"]')).toHaveLength(1);

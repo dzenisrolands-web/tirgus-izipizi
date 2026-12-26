@@ -7,11 +7,11 @@
     "photo": { "src": "/images/lockers/agenskalna.webp", "alt": "IziPizi pakomāts pie Āgenskalna tirgus", "credit": "Google Maps", "sourceUrl": "https://www.google.com/maps?cid=2319096403222568526" } },
   { "id": "tukums", "name": "Tukuma tirgus", "address": "J. Raiņa iela 30 / Tirgus", "city": "Tukums", "hours": "24/7" },
   { "id": "dundaga", "name": "Dundagas tirgus", "address": "Pils 3B / Tirgus", "city": "Dundaga", "hours": "24/7", "pickup_only": true,
-    "photo": { "src": "/images/lockers/izipizi-illustration.webp", "alt": "IziPizi pakomāta nodalījumi — ilustratīvs attēls", "credit": "IziPizi.lv", "sourceUrl": "https://www.izipizi.lv/pakomati", "illustrative": true } },
+    "photo": { "src": "/images/lockers/dundaga.webp", "alt": "IziPizi pakomāts Dundagas tirgū", "credit": "LSM.lv · Publicitātes attēls", "sourceUrl": "https://static.lsm.lv/media/2024/07/large/1/o4iq.jpg", "fitContain": true } },
   { "id": "ikskile", "name": "Ikšķile", "address": "Daugavas iela 63 / Labumu bode", "city": "Ikšķile", "hours": "10:00–20:00",
     "photo": { "src": "/images/lockers/ikskile.webp", "alt": "Ikšķiles saņemšanas punkta veikala Labumu bode interjers", "credit": "Google Maps", "sourceUrl": "https://www.google.com/maps?cid=7775652998887324800" } },
   { "id": "iukstes", "name": "Ilūkstes iela 40A", "address": "Ilūkstes iela 40A", "city": "Rīga", "hours": "24/7",
-    "photo": { "src": "/images/lockers/izipizi-illustration.webp", "alt": "IziPizi pakomāta nodalījumi — ilustratīvs attēls", "credit": "IziPizi.lv", "sourceUrl": "https://www.izipizi.lv/pakomati", "illustrative": true } },
+    "photo": { "src": "/images/lockers/ilukstes-40a.webp", "alt": "IziPizi pakomāts Ilūkstes ielā 40A", "credit": "Franchising.lv", "sourceUrl": "https://franchising.lv/wp-content/uploads/2026/06/05_IziPizi_Ilukstes40A_konteiners_plasais.jpg", "fitContain": true } },
   { "id": "saga", "name": "TC Saga", "address": "Stirnu iela 14 / TC Saga", "city": "Rīga", "hours": "24/7", "coming_soon": true },
   {
     "id": "business_garden",

@@ -8,6 +8,7 @@ export type LockerPhoto = {
   sourceUrl: string;
   illustrative?: boolean;
   objectPosition?: string;
+  fitContain?: boolean;
 };
 
 export type Locker = {

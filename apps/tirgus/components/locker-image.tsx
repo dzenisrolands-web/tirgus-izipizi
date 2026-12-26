@@ -23,8 +23,8 @@ export function LockerImage({ locker }: { locker: Locker }) {
   return (
     <figure data-locker-image={photo.illustrative ? "illustration" : "photo"}>
       <div className="relative aspect-[5/3] w-full overflow-hidden bg-gray-50">
-        <Image src={photo.src} alt={photo.alt} fill sizes="(max-width: 640px) 100vw, 33vw"
-          className="object-cover" style={{ objectPosition: photo.objectPosition ?? "center" }}
+        <Image src={photo.src} alt={photo.alt} fill sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
+          className={photo.fitContain ? "object-contain" : "object-cover"} style={{ objectPosition: photo.objectPosition ?? "center" }}
           onError={() => setFailedSrc(photo.src)} />
       </div>
       <figcaption className="px-4 py-1 text-[10px] text-gray-500">

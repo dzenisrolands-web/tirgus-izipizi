@@ -82,6 +82,8 @@ try {
     page.on("pageerror", error => errors.push(error.message));
     await page.goto(origin + "/lockers", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/\/piegade$/);
+    await page.getByRole("button", { name: "Tikai būtiskās", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Sīkdatnes", exact: true })).toHaveCount(0);
     const card = page.locator('[data-locker-id="business_garden"]');
     await expect(card).toHaveCount(1);
     await expect(card).toContainText("Vērdiņu iela 3");
@@ -115,6 +117,21 @@ try {
       await expect.poll(() => image.evaluate(element => element.complete && element.naturalWidth > 0)).toBe(true);
     }
     const map = new URL(await card.getByRole("link", { name: /Atvērt kartē/ }).getAttribute("href"));
+    for (const [id, filename, alt] of [
+      ["dundaga", "dundaga.webp", "IziPizi pakomāts Dundagas tirgū"],
+      ["iukstes", "ilukstes-40a.webp", "IziPizi pakomāts Ilūkstes ielā 40A"],
+    ]) {
+      const location = page.locator(`[data-locker-id="${id}"]`);
+      const image = location.locator("img");
+      await expect(image).toHaveAttribute("alt", alt);
+      await expect(location.locator('[data-locker-image="photo"]')).toHaveCount(1);
+      await expect(location.locator("figcaption")).not.toContainText("Ilustratīvs attēls");
+      expect(await image.evaluate(element => ({
+        fit: getComputedStyle(element).objectFit,
+        path: new URL(element.currentSrc).searchParams.get("url") ?? new URL(element.currentSrc).pathname,
+      }))).toEqual({ fit: "contain", path: `/images/lockers/${filename}` });
+      if (screenshots) await location.screenshot({ path: resolve(captureFolder, `${id}-${viewport.width}.png`) });
+    }
     expect(map.searchParams.get("query")).toBe("Vērdiņu iela 3, Mārupe, LV-2167, Latvija");
     if (screenshots) {
       await card.screenshot({ path: resolve(captureFolder, `marupe-${viewport.width}.png`) });
@@ -157,6 +174,7 @@ try {
     expect(errors).toEqual([]);
     results.push({ viewport, correctMarupeAddress: true, mapsLink: true, allEightImagesLoaded: true, duplicateListAbsent: true,
       upcomingNestePoints: true, siguldaDundagaAdjacent: viewport.width >= 640, franchiseBannerBelowPoints: true,
+      approvedDundagaAndIlukstesPhotosUncropped: true,
       catalogToCart: true, canonicalQuoteAndConfirmation: true, realOrderCreated: false });
     await context.close();
   }
