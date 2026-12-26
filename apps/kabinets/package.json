@@ -8,6 +8,8 @@
     "start": "next start --port 3012",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
+    "test:foundation": "node ../../node_modules/playwright/cli.js test --config=playwright.foundation.config.ts",
+    "verify:foundation-ui": "node scripts/verify-foundation-ui.mjs",
     "check:hosting": "node scripts/check-hosting.mjs"
   },
   "dependencies": {
@@ -16,6 +18,8 @@
     "react-dom": "19.2.5"
   },
   "devDependencies": {
+    "@playwright/test": "^1.59.1",
+    "cheerio": "^1.2.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

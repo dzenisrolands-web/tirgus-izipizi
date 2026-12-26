@@ -1,3 +1,3 @@
-import { CabinetEntry } from "./entry";
+import { PartnerFoundationPage } from "../components/foundation-page";
 
-export default function Home() { return <CabinetEntry />; }
+export default function Page() { return <PartnerFoundationPage screen="overview" />; }
