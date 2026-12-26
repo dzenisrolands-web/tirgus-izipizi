@@ -5,10 +5,10 @@ import { FranchiseApplicationEntry } from "@/components/franchise/cabinet";
 import { franchiseSource } from "@/lib/franchise-attribution";
 
 export const metadata: Metadata = {
-  title: "IziPizi franšīze — Klājam Latvijai galdu kopā",
+  title: "Pārtikas pakomāta franšīze",
   description: "Pārtikas pakomāta franšīze: sadarbības modeļi, nosacījumi un pieteikums IziPizi partnerībai.",
   alternates: { canonical: "/fransize" },
-  openGraph: { url: "https://tirgus.izipizi.lv/fransize", title: "IziPizi franšīze — Klājam Latvijai galdu kopā" },
+  openGraph: { url: "https://tirgus.izipizi.lv/fransize", title: "Pārtikas pakomāta franšīze" },
   robots: { index: true, follow: true },
 };
 

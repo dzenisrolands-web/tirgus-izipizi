@@ -44,7 +44,6 @@ export function FranchiseOfferView({ application, source = null }: { application
       <section className="bg-[#192635] text-white" aria-label={offer.hero.eyebrow}>
         <div className={`${container} grid items-center gap-8 pb-10 pt-10 md:grid-cols-2 md:gap-14 md:pb-12 md:pt-12`}>
           <div className="min-w-0">
-            <p className="mb-4 text-[17px] font-semibold text-[#53F3A4]">{offer.hero.eyebrow}</p>
             <h1 className="mb-5 text-[42px] font-light leading-[1.06] tracking-[-0.02em] lg:text-[56px]">
               {offer.hero.titleLead} <strong className="font-bold">{offer.hero.titleStrong}</strong>
             </h1>

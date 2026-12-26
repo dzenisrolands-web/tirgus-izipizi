@@ -37,7 +37,10 @@ test("ZIP art is reusable with unique SVG patterns and local supplied assets", (
 
 test("native offer has ZIP terms, contacts and no fabricated availability or financial reports", async () => {
   const $ = render(await Information({ searchParams: Promise.resolve({ no: "tirgus" }) }));
-  expect($("h1").text()).toContain("Klājam Latvijai");
+  expect($("h1").text()).toBe("Pārtikas pakomāta franšīze");
+  expect($("h2").text()).toContain("Tu pazīsti savu pilsētu, mēs to savienosim ar vienotu tīklu.");
+  expect($("body").text()).not.toContain("Klājam Latvijai");
+  expect(metadata.title).toBe("Pārtikas pakomāta franšīze");
   expect($('a[href="/fransize/kabinets?no=tirgus"]').length).toBeGreaterThan(0);
   expect($('a[href="mailto:birojs@izipizi.lv"]')).toHaveLength(1);
   expect($('a[href="tel:+37120031552"]')).toHaveLength(1);

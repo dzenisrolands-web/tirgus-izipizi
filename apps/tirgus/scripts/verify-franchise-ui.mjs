@@ -114,14 +114,29 @@ try {
     await page.getByRole("button", { name: "Tikai būtiskās", exact: true }).click();
     const invitation = page.locator('[data-partner-invitation="home"]');
     await expect(invitation).toHaveCount(1);
+    await expect(invitation.getByRole("heading")).toHaveText("Pārtikas pakomāta franšīze");
+    const headerCta = page.locator('[data-partner-invitation="header"]');
+    await expect(headerCta).toHaveText("Uzzini par pakomāta franšīzi");
+    await expect(headerCta).toHaveAttribute("href", "/fransize?no=tirgus");
+    const headerPosition = await headerCta.evaluate(element => {
+      const rect = element.getBoundingClientRect();
+      return { right: rect.right, top: rect.top, textFits: element.scrollWidth <= element.clientWidth };
+    });
+    expect(headerPosition.right).toBeGreaterThan(viewport.width / 2);
+    expect(headerPosition.top).toBeLessThan(100);
+    expect(headerPosition.textFits).toBe(true);
+    await headerCta.focus();
+    expect(await headerCta.evaluate(element => parseFloat(getComputedStyle(element).outlineWidth))).toBeGreaterThan(0);
+    if (screenshots) await page.locator("[data-network-bar]").screenshot({ path: resolve(capture, `header-${viewport.width}.png`) });
     const homeLogo = invitation.locator("img");
     await homeLogo.scrollIntoViewIfNeeded();
     await expect.poll(() => homeLogo.evaluate(element => element.complete && element.naturalWidth > 0)).toBe(true);
     await expect(page.locator('[data-partner-invitation="footer"] a')).toHaveAttribute("href", "/fransize?no=tirgus");
     if (screenshots) await invitation.screenshot({ path: resolve(capture, `home-${viewport.width}.png`) });
-    await invitation.getByRole("link", { name: "Nāc pulkā!", exact: true }).click();
+    await headerCta.click();
     await expect(page).toHaveURL(origin + "/fransize?no=tirgus");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Klājam Latvijai");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pārtikas pakomāta franšīze");
+    await expect(page.getByRole("heading", { name: "Tu pazīsti savu pilsētu, mēs to savienosim ar vienotu tīklu.", exact: true })).toBeVisible();
     await expect(page.locator('a[href="mailto:birojs@izipizi.lv"]').first()).toBeVisible();
     for (const image of await page.locator('main img[src*="franchise"], main img[srcset*="franchise"]').all()) {
       await image.scrollIntoViewIfNeeded();
