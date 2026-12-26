@@ -175,6 +175,72 @@ identitātes pakalpojumu — nesūta e-pastus un neveido produkcijas kontus.
 Paroles un Google callback ir fiktīvi. Šādas pārbaudes būvi nekad neizvietot
 produkcijā. Testa Node WASM flags nav ražošanas iestatījums vai NODE_OPTIONS vērtība.
 
+## Partneru kabineta pamata struktūra
+
+`apps/kabinets` ir sagatavoti partnera un admina maršruti un lasāmi dizaina
+skati no `izipizi-partneru.zip`. Šis ir **pamata struktūras**, ne pilna finanšu
+portāla posms. Produkcijas SQL, autentifikācija, sesijas, banku dati, rezervāciju
+glabāšana, rēķini, maksājumi, izmaksas un īsti eksporta faili nav pieslēgti.
+Esošā tirgus franšīzes/pieteikumu plūsma netiek aizstāta vai mainīta.
+
+Pēc noklusējuma saglabāts agrākais, credential-free prelaunch. Jaunie admina
+maršruti ir nepieejami; URL parametri nevar aktivizēt priekšskatījumu.
+Tikai īpašs servera iestatījums `IZIPIZI_CABINET_FOUNDATION_PREVIEW=true`
+atver publisku, nepieteiktu lietotāju **izdomāto datu demonstrāciju**. Tas
+nepiešķir nekādas īstas partnera vai admina tiesības.
+
+Demonstrācijai ir redzams brīdinājums katrā skatā, savi `demo-*` identifikatori
+un `example.invalid` e-pasti. Visas saglabāšanas, rezervēšanas, augšupielādes
+un eksporta pogas ir atspējotas; profila lauki tikai lasāmi. Trūkstoši dati
+ir “Nav datu”, ne 0 €, un nepārbaudīts sākuma atlikums nav brīvu daļu piedāvājums.
+`/api/readiness` abos režīmos atgriež 503 un `ready:false`, ar
+`authenticationEnabled:false` un `partnerDataConnected:false`.
+`POST /api/commands` vienmēr atsaka ar 503 un neko nesaglabā.
+
+Maršruti: `/`, `/dalas`, `/rezervacijas`, `/izmaksas`, `/profils`,
+`/pievienoties`, autentifikācijas informācijas apvalki `/login`,
+`/registreties`, `/parole`; adminam — `/admin`, `/admin/pakomati`, partneri,
+rezervācijas, daļu reģistrs, izmaksas, iestatījumi un audits. Detalizētie paraugu
+skati pieejami tikai ar zināmiem `demo-*` ID. Vienotie DTO un navigācija ir
+`lib/cabinet-contract.ts`; nauda — decimālu centu virknes, procenti —
+veseli bāzes punkti no pakomāta neto apgrozījuma.
+
+`lib/finance/` ir tikai tīri, precīzi BigInt naudas/daļu/datumu palīgi:
+eiro un procentu parsēšana, daļas cenas un ieņēmumu daļas aprēķins, ieskaitot
+aktīvās mēneša kalendāra dienas un vienu gala noapaļošanu. Tas vēl nav izmaksu
+virsgrāmatas, prognožu vai nodokļu dzinis un netiek lietots īstiem darījumiem.
+
+Lokāls priekšskatījums:
+
+```powershell
+$env:IZIPIZI_CABINET_FOUNDATION_PREVIEW="true"
+npm run dev --workspace @izipizi/kabinets
+```
+
+Atvērt `http://localhost:3012`. Pēc darba noņemt iestatījumu; normālos un
+produkcijas apstākļos to atstāt izslēgtu. `.env.example` nesatur pakalpojumu
+atslēgas. Fonts ir pašhostēts ar `next/font`; ZIP logo un pārbaudītie SVG ir
+`public/partner/`. Datu adapteris neizveido Supabase vai citu pakalpojumu klientus.
+
+```powershell
+npm run test:foundation --workspace @izipizi/kabinets
+npm run typecheck --workspace @izipizi/kabinets
+npm run lint --workspace @izipizi/kabinets
+npm run verify:foundation-ui --workspace @izipizi/kabinets -- --build --screenshots
+```
+
+Pārlūka verifikatoram vajadzīgs izolēts checkout bez privātiem `.env` failiem.
+Tas būvē vienreiz un palaiž divus tikai loopback serverus ar atšķirīgu
+priekšskatījuma karodziņu; pārbauda noklusēto HTML/RSC, 21 maršrutu un
+390/768/1280 izkārtojumu. Ekrānattēli ir ignorētā `test-results/foundation-ui`.
+Netiek sūtīti īsti pieteikumi, e-pasti vai maksājumi.
+
+Turpmākie apstiprinātā lielā plāna posmi ir faktiskās shēmas preflight un
+sākuma atlikumu saskaņošana, pārskatītas migrācijas, esošo kontu integrācija
+ar pārbaudītu identitāti/RLS, atomiskas rezervāciju un finanšu darbības,
+audits un tikai pēc atsevišķiem aktivizācijas vārtiem — reāls Preview/produkcija.
+Šī pamata ieviešana nav šo posmu pabeigšanas apliecinājums.
+
 ## Atsevišķais kabinets: agrākais prelaunch
 
 `apps/kabinets` ir atsevišķs Next.js 16 / React 19 workspace — ne tirgus

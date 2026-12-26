@@ -1,4 +1,3 @@
-import { CabinetEntry } from "../entry";
+import { AuthFoundationPage } from "../../components/foundation-page";
 
-export const metadata = { title: "Piekļuve kabinetam" };
-export default function Login() { return <CabinetEntry mode="login" />; }
+export default function Page() { return <AuthFoundationPage mode="login" />; }

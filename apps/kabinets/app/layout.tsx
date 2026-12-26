@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
+import { Poppins } from "next/font/google";
+import { cabinetFoundationPreviewEnabled } from "../lib/cabinet-preview";
 import "./globals.css";
+
+const cabinetFont = Poppins({ subsets: ["latin", "latin-ext"], weight: ["300", "400", "600", "700"], display: "swap", variable: "--font-cabinet" });
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -9,7 +13,9 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="lv"><body>
+  const preview = cabinetFoundationPreviewEnabled();
+  return <html lang="lv" className={cabinetFont.variable}><body>
+    {preview ? children : <>
     <header className="cabinet-header">
       <a className="wordmark" href="https://www.izipizi.lv" aria-label="IziPizi sākumlapa">izi<span>pizi</span></a>
       <span>Partneru kabinets</span>
@@ -19,6 +25,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <footer className="cabinet-footer"><span>SIA IziPizi</span>
       <a href="mailto:rolands.dzenis@izipizi.lv">Sazināties par partnerību</a>
       <a href="https://tirgus.izipizi.lv">Ražotāju tirgus ↗</a>
-    </footer>
+    </footer></>}
   </body></html>;
 }
