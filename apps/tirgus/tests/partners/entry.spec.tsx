@@ -2,6 +2,8 @@ import "../public-phase3/react-runtime";
 import { test, expect } from "@playwright/test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { load } from "cheerio";
+import { IziPiziNetworkBar } from "../../components/izipizi-network-bar";
 import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -31,13 +33,39 @@ test("purchase/private/auth/tracking routes suppress both placements even when e
     "/dashboard", "/dashboard/orders", "/profils", "/pasutijums/token", "/login", "/register",
     "/auth/callback", "/update-password", "/api/admin/invoices", "/admin%2Frekini",
     "/fransize", "/fransize/login", "/fransize/registreties", "/fransize/kabinets"]) {
-    for (const placement of ["home", "footer"] as const) expect(partnerInvitationHref(path, placement, true), path).toBeNull();
+    for (const placement of ["home", "footer", "header"] as const) expect(partnerInvitationHref(path, placement, true), path).toBeNull();
   }
 });
 function markup(path: string, placement: "home" | "footer") {
   return renderToStaticMarkup(createElement(PathnameContext.Provider, { value: path },
     createElement(PartnerInvitation, { placement })));
 }
+
+test("top-right franchise CTA is a native button link and respects route and operator boundaries", () => {
+  const original = process.env.NEXT_PUBLIC_PARTNERS_PAGE_ENABLED;
+  const bar = (path: string) => load(renderToStaticMarkup(createElement(PathnameContext.Provider, { value: path }, createElement(IziPiziNetworkBar))));
+  try {
+    delete process.env.NEXT_PUBLIC_PARTNERS_PAGE_ENABLED;
+    for (const path of ["/", "/catalog", "/piegade", "/par-mums"]) {
+      const $ = bar(path);
+      const link = $('[data-partner-invitation="header"]');
+      expect(link).toHaveLength(1);
+      expect(link.attr("href")).toBe("/fransize?no=tirgus");
+      expect(link.text()).toBe("Uzzini par pakomāta franšīzi");
+      expect(link.hasClass("rounded-full")).toBe(true);
+      expect(link.hasClass("justify-self-end")).toBe(true);
+      expect($('a[href="https://www.izipizi.lv/"]')).toHaveLength(1);
+    }
+    for (const path of ["/cart", "/pay", "/admin", "/dashboard", "/login", "/fransize", "/fransize/kabinets"]) {
+      expect(bar(path)('[data-partner-invitation="header"]')).toHaveLength(0);
+    }
+    process.env.NEXT_PUBLIC_PARTNERS_PAGE_ENABLED = "false";
+    expect(bar("/")('[data-partner-invitation="header"]')).toHaveLength(0);
+  } finally {
+    if (original === undefined) delete process.env.NEXT_PUBLIC_PARTNERS_PAGE_ENABLED;
+    else process.env.NEXT_PUBLIC_PARTNERS_PAGE_ENABLED = original;
+  }
+});
 test("local franchise invitations are visible by default with explicit disable and private-route boundaries", () => {
   const original = process.env.NEXT_PUBLIC_PARTNERS_PAGE_ENABLED;
   try {

@@ -15,7 +15,6 @@ export function FranchiseSection({ action }: { action: ReactNode }) {
           <p className="mb-6 max-w-[500px] text-[17px] leading-relaxed">{FRANCHISE_OFFER.home.description}</p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3 [&_a]:inline-flex [&_a]:min-h-[52px] [&_a]:max-w-full [&_a]:items-center [&_a]:justify-center [&_a]:rounded-full [&_a]:bg-[#53F3A4] [&_a]:px-7 [&_a]:py-3 [&_a]:text-center [&_a]:font-semibold [&_a]:text-[#192635] [&_a:hover]:bg-[#8af7bf] [&_a:focus-visible]:outline [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-4 [&_a:focus-visible]:outline-[#53F3A4]">
             {action}
-            <span className="text-[15px] text-[#C9D4DF]">{FRANCHISE_OFFER.home.hint}</span>
           </div>
         </div>
       </div>

@@ -119,7 +119,7 @@ try {
     if (!await page.evaluate(() => !!(document.querySelector('[data-partner-invitation="home"]')
       .compareDocumentPosition(document.querySelector("footer")) & Node.DOCUMENT_POSITION_FOLLOWING))) throw new Error("Home CTA is not before footer.");
     await page.goto(marketOrigin + new URL(href, marketOrigin).pathname + new URL(href, marketOrigin).search, { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Klājam Latvijai");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pārtikas pakomāta franšīze");
     for (const path of ["/cart", "/pay", "/admin/rekini", "/dashboard", "/login", "/pasutijums/invalid"]) {
       await page.goto(marketOrigin + path, { waitUntil: "domcontentloaded" });
       await expect(page.locator("[data-partner-invitation]")).toHaveCount(0);

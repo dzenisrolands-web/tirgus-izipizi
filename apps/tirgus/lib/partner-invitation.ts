@@ -1,5 +1,5 @@
 export const PARTNER_LANDING_URL = "https://tirgus.izipizi.lv/fransize";
-export type PartnerPlacement = "home" | "footer" | "about";
+export type PartnerPlacement = "home" | "footer" | "about" | "header";
 
 /** Marketing only: never render in private, authentication or purchasing flows. */
 export function partnerInvitationHref(pathname: string | null, placement: PartnerPlacement, enabled: boolean): string | null {
@@ -13,7 +13,7 @@ export function partnerInvitationHref(pathname: string | null, placement: Partne
   if (placement === "about" && path !== "/par-mums") return null;
   const url = new URL(PARTNER_LANDING_URL);
   url.searchParams.set("utm_source", "tirgus");
-  url.searchParams.set("utm_medium", placement === "home" ? "homepage_cta" : "footer");
+  url.searchParams.set("utm_medium", placement === "home" ? "homepage_cta" : placement);
   url.searchParams.set("utm_campaign", "partneri");
   url.searchParams.set("no", "tirgus");
   return url.toString();

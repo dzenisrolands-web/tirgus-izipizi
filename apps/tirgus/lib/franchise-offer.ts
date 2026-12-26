@@ -4,8 +4,8 @@ import { openLockers, publicLockers } from "./locker-policy";
 export const FRANCHISE_OFFER = {
   hero: {
     eyebrow: "Pārtikas pakomāta franšīze",
-    titleLead: "Klājam Latvijai",
-    titleStrong: "galdu kopā",
+    titleLead: "Pārtikas pakomāta",
+    titleStrong: "franšīze",
     description: "Zemnieks izaudzē, maiznieks izcep, pakomāts atved tuvāk mājām. Kļūsti par IziPizi partneri: palīdzi vietējam ēdienam nonākt uz vēl vienas ģimenes galda un saņem daļu no pakomāta apgrozījuma.",
   },
   home: {
@@ -25,7 +25,7 @@ export const FRANCHISE_OFFER = {
   },
   responsibilities: {
     headingLead: "Tu pazīsti savu pilsētu,",
-    headingStrong: "mēs protam pakomātus",
+    headingStrong: "mēs to savienosim ar vienotu tīklu.",
     yours: [
       "Finansējums visam pakomātam vai tā daļai",
       "Vieta jaunam pakomātam un tās noma. Tirgos un pie ražotājiem tā bieži ir bez maksas",
