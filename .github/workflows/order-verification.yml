@@ -109,6 +109,8 @@ jobs:
           scripts/verify-locker-ui.mjs tests/fixtures/locker-ui-backend.mjs
           scripts/verify-franchise-ui.mjs tests/fixtures/franchise-ui-backend.mjs tests/fixtures/franchise-db.ts
           lib/franchise-contract.ts lib/franchise-server.ts
+          lib/franchise-offer.ts lib/franchise-attribution.ts lib/franchise-analytics.ts
+          lib/analytics-consent.ts tests/public-phase3/consent.spec.tsx
           app/api/fransize app/api/admin/fransize app/fransize app/admin/fransize components/franchise
           components/login-form.tsx app/register/page.tsx tests/franchise playwright.franchise.config.ts
           lib/lockers.ts components/locker-card.tsx components/locker-image.tsx

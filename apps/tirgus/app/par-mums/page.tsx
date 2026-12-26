@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PartnerInvitation } from "@/components/partner-invitation";
 import { Sprout, Truck, Store, Heart, Users, Leaf, Wheat, ArrowRight } from "lucide-react";
 import { operatorInfo } from "@/lib/operator-info";
 
@@ -111,6 +112,7 @@ export default function ParMumsPage() {
               — tirgus vieta, kas savieno Latvijas zemniekus un mazos pārtikas ražotājus ar
               pircējiem tieši, bez starpniekiem un veikalu plauktiem.
             </p>
+            <p>Pakomātu tīklu būvējam kopā ar cilvēkiem, kam rūp Latvijas ēdiens. <PartnerInvitation placement="about" /></p>
             <p>
               Šodien ražotājs ievieto produktu pakomātā sev tuvākajā vietā, un pircējs to
               saņem vai nu pakomātā, vai ar kurjeru un ekspres piegādi uz mājām — atkarībā

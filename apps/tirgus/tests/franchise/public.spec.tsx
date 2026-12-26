@@ -16,18 +16,35 @@ import AdminPage, * as admin from "../../app/admin/fransize/page";
 import { LoginForm } from "../../components/login-form";
 import { franchiseRequest, FranchiseApiError } from "../../components/franchise/shared";
 import { safeInternalRedirect } from "../../lib/safe-redirect";
+import { FoodTable, FolkPattern } from "../../components/franchise/offer-art";
+import { FRANCHISE_ASSETS } from "../../lib/franchise-offer";
 
 const render = (node: ReactNode) => load(renderToStaticMarkup(node));
 const source = (file: string) => readFileSync(resolve(__dirname, "../..", file), "utf8");
 
-test("native information has route metadata, real contacts and no made-up financial results", () => {
-  const $ = render(<Information />);
-  expect($("h1").text()).toContain("Vietējais kļūst tuvāks");
-  expect($('a[href="/fransize/registreties"]').length).toBeGreaterThan(0);
-  expect($('a[href="mailto:rolands.dzenis@izipizi.lv"]')).toHaveLength(1);
+test("ZIP art is reusable with unique SVG patterns and local supplied assets", () => {
+  const $ = render(<><FoodTable /><FolkPattern /><FoodTable /><FolkPattern /></>);
+  expect($('div[role="img"] svg')).toHaveLength(16);
+  const ids = $("pattern").toArray().map(element => $(element).attr("id"));
+  expect(new Set(ids).size).toBe(2);
+  for (const path of Object.values(FRANCHISE_ASSETS)) {
+    expect(path).toMatch(/^\/images\/franchise\//);
+    expect(readFileSync(resolve(__dirname, "../../public" + path)).length).toBeGreaterThan(0);
+  }
+  expect(source("app/layout.tsx")).not.toContain('<PartnerInvitation placement="home"');
+  expect(source("app/page.tsx").match(/<PartnerInvitation placement="home"/g)).toHaveLength(1);
+});
+
+test("native offer has ZIP terms, contacts and no fabricated availability or financial reports", async () => {
+  const $ = render(await Information({ searchParams: Promise.resolve({ no: "tirgus" }) }));
+  expect($("h1").text()).toContain("Klājam Latvijai");
+  expect($('a[href="/fransize/kabinets?no=tirgus"]').length).toBeGreaterThan(0);
+  expect($('a[href="mailto:birojs@izipizi.lv"]')).toHaveLength(1);
   expect($('a[href="tel:+37120031552"]')).toHaveLength(1);
   expect($("input,form")).toHaveLength(0);
-  expect($("body").text()).toContain("Prognozes nav garantētas peļņas solījums");
+  for (const text of ["20 000 €", "no 400 €", "1,65 €", "1,00 €", "40 €", "2027.", "tāpēc tos negarantējam", "precizēsim individuāli"]) expect($("body").text()).toContain(text);
+  expect($("body").text()).not.toMatch(/18,25|13,25|Vēl 5 pakomāti/);
+  expect($("body").text()).toContain("faktiskie ieņēmumi");
   expect(metadata.alternates?.canonical).toBe("/fransize");
   expect(metadata.openGraph?.url).toBe("https://tirgus.izipizi.lv/fransize");
 });

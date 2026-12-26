@@ -116,7 +116,9 @@ function onlyFields(body: Record<string, unknown>, fields: string[]) {
   if (Object.keys(body).some(key => !fields.includes(key))) throw new FranchiseError(400, "INVALID_INPUT", "Neparedzēti pieteikuma lauki.");
 }
 export function franchiseSubmission(body: Record<string, unknown>) {
-  onlyFields(body, ["contactName","phone","city","interest","company","message","consent","requestId","expectedRevision"]);
+  onlyFields(body, ["contactName","phone","city","interest","company","message","consent","requestId","expectedRevision","source","website"]);
+  if (body.source !== undefined && body.source !== null && body.source !== "tirgus"
+    || body.website !== undefined && body.website !== "") throw new FranchiseError(400, "INVALID_INPUT", "Pārbaudi pieteikuma laukus.");
   if (body.consent !== true || !FRANCHISE_INTERESTS.some(item => item.value === body.interest)) throw new FranchiseError(400, "INVALID_INPUT", "Izvēlies sadarbības virzienu un apstiprini piekrišanu.");
   const phone = text(body, "phone", 6, 40);
   if (!/^\+?[\d ()-]+$/.test(phone) || phone.replace(/\D/g, "").length < 6) throw new FranchiseError(400, "INVALID_INPUT", "Pārbaudi tālruņa numuru.");
@@ -124,6 +126,7 @@ export function franchiseSubmission(body: Record<string, unknown>) {
     contactName: text(body, "contactName", 1, 120), phone, city: text(body, "city", 1, 120),
     interest: body.interest, company: text(body, "company", 0, 200), message: text(body, "message", 0, 2000, true),
     consentVersion: FRANCHISE_CONSENT_VERSION,
+    ...(body.source !== undefined ? { source: body.source } : {}),
   } };
 }
 export function franchiseDecision(body: Record<string, unknown>) {
@@ -147,6 +150,7 @@ export function franchiseApplication(value: unknown): FranchiseApplication {
     if (typeof value[field] !== "string") throw new Error("Invalid franchise projection");
   }
   if (value.decisionReason !== null && typeof value.decisionReason !== "string") throw new Error("Invalid decision reason");
+  if (value.source !== null && value.source !== "tirgus") throw new Error("Invalid application source");
   return {
     id: value.id, contactName: value.contactName as string, phone: value.phone as string, city: value.city as string,
     interest: value.interest as FranchiseApplication["interest"], company: value.company as string,
@@ -154,6 +158,7 @@ export function franchiseApplication(value: unknown): FranchiseApplication {
     status: value.status as FranchiseApplication["status"], revision: value.revision as number,
     submittedAt: value.submittedAt as string, updatedAt: value.updatedAt as string,
     decisionReason: value.decisionReason as string | null,
+    source: value.source,
   };
 }
 export function franchiseState(value: unknown): FranchiseState {

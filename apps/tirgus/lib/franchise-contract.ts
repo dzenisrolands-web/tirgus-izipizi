@@ -3,7 +3,7 @@ export const FRANCHISE_CABINET = "/fransize/kabinets";
 export const FRANCHISE_LOGIN = "/fransize/login";
 export const FRANCHISE_REGISTER = "/fransize/registreties";
 export const FRANCHISE_CONSENT_VERSION = "franchise-contact-v1";
-export const FRANCHISE_SCHEMA_VERSION = "franchise-entry-v1";
+export const FRANCHISE_SCHEMA_VERSION = "franchise-entry-v2";
 
 export const FRANCHISE_INTERESTS = [
   { value: "new-point", label: "Izveidot jaunu IziPizi punktu" },
@@ -29,6 +29,7 @@ export type FranchiseApplication = {
   submittedAt: string;
   updatedAt: string;
   decisionReason: string | null;
+  source?: "tirgus" | null;
 };
 export type FranchiseState = {
   application: FranchiseApplication | null;
@@ -48,6 +49,8 @@ export type FranchiseApplicationInput = {
   consent: boolean;
   requestId: string;
   expectedRevision: number;
+  source?: "tirgus" | null;
+  website?: string;
 };
 export type FranchiseReviewInput = {
   applicationId: string;
@@ -57,7 +60,7 @@ export type FranchiseReviewInput = {
   expectedRevision: number;
 };
 export type FranchiseFailure = { ok: false; code: string; error: string };
-export type FranchiseStateResponse = { ok: true; state: FranchiseState } | FranchiseFailure;
+export type FranchiseStateResponse = { ok: true; state: FranchiseState; submissionCreated?: boolean } | FranchiseFailure;
 export type FranchiseReadinessResponse = {
   ready: boolean;
   version: typeof FRANCHISE_SCHEMA_VERSION;

@@ -1,0 +1,26 @@
+[
+  {
+    "file": "pakomats-marupe.webp",
+    "suppliedFile": "pakomats-marupe.jpg",
+    "source": "izipizi-fransize-warp.zip",
+    "width": 1086,
+    "height": 1448,
+    "locationConfirmed": true
+  },
+  {
+    "file": "rolands-pakomats.webp",
+    "suppliedFile": "rolands-pakomats.jpg",
+    "source": "izipizi-fransize-warp.zip",
+    "width": 1600,
+    "height": 2133,
+    "locationConfirmed": true
+  },
+  {
+    "file": "pakomats-neste.webp",
+    "suppliedFile": "pakomats-brivibas-253.jpg",
+    "source": "izipizi-fransize-warp.zip",
+    "width": 902,
+    "height": 1160,
+    "locationConfirmed": false
+  }
+]

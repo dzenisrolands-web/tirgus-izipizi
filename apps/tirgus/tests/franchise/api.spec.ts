@@ -42,13 +42,13 @@ test("readiness checks only the versioned backend and fails closed if not instal
   await withFranchiseBackend(db, async calls => {
     const response = await ready();
     expect(response.status).toBe(200);
-    expect(await json(response)).toEqual({ ready: true, version: "franchise-entry-v1" });
+    expect(await json(response)).toEqual({ ready: true, version: "franchise-entry-v2" });
     expect(calls.map(call => call.path)).toEqual(["marketplace_partner_ready"]);
   });
   await withFranchiseBackend(db, async () => {
     const response = await ready();
     expect(response.status).toBe(503);
-    expect(await json(response)).toEqual({ ready: false, version: "franchise-entry-v1" });
+    expect(await json(response)).toEqual({ ready: false, version: "franchise-entry-v2" });
   }, { unavailable: true });
 });
 
@@ -85,7 +85,10 @@ test("existing buyer/seller identity submits once and every query is bound to ve
     const saved = await json(first);
     expect(saved.state.application).toMatchObject({ status: "pending", revision: 1 });
     expect(saved.state.membership).toBeNull();
-    expect(await json(await submit(request(body)))).toEqual(saved);
+    const replay = await json(await submit(request(body)));
+    expect(replay.state).toEqual(saved.state);
+    expect(saved.submissionCreated).toBe(true);
+    expect(replay.submissionCreated).toBe(false);
     const other = await json(await state(request(undefined, "bob", `?user_id=${franchiseIds.alice}`)));
     expect(other.state).toEqual({ application: null, membership: null });
     const submissions = calls.filter(call => call.path === "marketplace_partner_submit");
@@ -195,7 +198,7 @@ test("HTTP projections whitelist fields and reject inconsistent approval/member 
     id: randomUUID(), contactName: "Fixture", phone: "20000000", city: "City", company: "", message: "",
     consentVersion: "franchise-contact-v1", interest: "new-point", status: "pending", revision: 1,
     submittedAt: "2020-01-01T00:00:00Z", updatedAt: "2020-01-01T00:00:00Z", decisionReason: null,
-    secretNote: "must-not-leak", user_id: franchiseIds.bob, email: "private@example.invalid",
+    secretNote: "must-not-leak", user_id: franchiseIds.bob, email: "private@example.invalid", source: null,
   };
   expect(franchiseApplication(value)).not.toHaveProperty("secretNote");
   expect(franchiseApplication(value)).not.toHaveProperty("email");

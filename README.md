@@ -95,11 +95,39 @@ soļi. Piekļuvi nenosaka `profiles.role`, URL vai klienta `user_metadata`.
 `apps/kabinets` prelaunch un atsevišķā statiskā partneru lapa netiek aktivizēti
 ar šo plūsmu; to agrākais stāvoklis aprakstīts zemāk.
 
+### ZIP piedāvājums pašā tirgū
+
+`izipizi-fransize-warp.zip` piedāvājuma saturs ir vienuviet
+`apps/tirgus/lib/franchise-offer.ts`; to izmanto pilnā `/fransize` lapa un
+sākumlapas bloks aiz ražotāja aicinājuma. Atkārtots aicinājums no layout ir
+noņemts. Vietējās saites `/fransize?no=tirgus` neaizved uz Wix vai jaunu lietotni.
+Piedāvājums ir publisks, iesniegšanai vajadzīgs esošais verificētais tirgus konts.
+
+ZIP cenas un nosacījumi ir piedāvājuma saturs, ne pircēja piegādes tarifi vai
+faktisko ienākumu pārskats. 2027. gada piemēri un ienākumu negarantēšana ir skaidri
+norādīti; neapstiprinātie brīvo daļu procenti un “vēl 5” netiek rādīti.
+Vietu skaits un atvēršanas statusi nāk no kopīgā pakomātu reģistra.
+Līgumi, daļu uzskaite, atskaites un izmaksas ar šo darbu netiek aktivizēti.
+
+Oriģinālie ZIP logo un optimizētās fotogrāfijas ir `public/images/franchise/`.
+To izcelsme ir `sources.json`; neapstiprinātās Neste vietas foto ir ar neitrālu
+aprakstu. Šie attēli nemaina `/piegade` kartīšu fotogrāfijas. Poppins fonts
+tiek lietots tikai franšīzes komponentēs; tirgus Inter fonts paliek nemainīts.
+
+`no=tirgus` tiek pārnests caur konta saitēm un callback un glabāts atsevišķā
+pieteikuma `source` laukā. Slēptais honeypot, verificēts konts un esošās
+servera/DB validācijas ierobežo automatizētu iesniegšanu; publiska anonīma
+kontaktu glabātuve netiek izveidota. GA4 `fransize_click` saņem tikai
+`placement=home|footer|about`, `fransize_pieteikums` nav kontaktparametru.
+Abi notikumi darbojas tikai ar spēkā esošu analītikas piekrišanu; atkārtota
+idempotenta atbilde nesūta jaunu iesnieguma notikumu.
+
 ### Jaunā backend pirmreizēja palaišana
 
 **Kods pats nepiemēro migrāciju.** Pirms ražošanas pieteikumu pieņemšanas
 atsevišķi pārskatīt un apstiprināt tikai
-`supabase/migrations/202612220001_franchise_entry.sql`. Neizpildīt visu
+`supabase/migrations/202612220001_franchise_entry.sql` un pēc tās
+`supabase/migrations/202612260001_franchise_source.sql`. Neizpildīt visu
 vēsturisko migrāciju kopu. Pirms piemērošanas vajadzīgs aktuāls tikai-lasīšanas
 preflight, saderīgas testa vides pārbaude un operatora publicēšanas atļauja.
 
@@ -121,7 +149,10 @@ bloķēta ar audita ārējo atslēgu.
 Pēc atsevišķi atļautas instalācijas izpildīt tikai-lasīšanas
 `supabase/deployments/franchise-entry/verify.sql`: sagaidāms `ready:true`,
 `issues:[]`. Pēc lietotnes izvietošanas `/api/fransize/readiness` atbild 200 ar
-`ready:true` un versiju `franchise-entry-v1`. Bez atbilstošas shēmas tā atbild 503,
+`ready:true` un versiju `franchise-entry-v2`. Arī tikai v1 shēma nav gatava v2
+lietotnei. Atribūcijas migrācija pievieno `source` un šauru submit ietvaru,
+atstājot sākotnējo ieviešanu pieejamu tikai DB īpašniekam. Pirms šī papildinājuma
+izmantot `source-preflight.sql`; tas nelasa kontaktus. Bez atbilstošas shēmas API atbild 503,
 reģistrācijas UI nepieprasa jaunus partneru kontus un pieteikumu API nerāda
 viltus veiksmi. Identitātes pieslēgšanās esošā kontā paliek atsevišķa darbība.
 

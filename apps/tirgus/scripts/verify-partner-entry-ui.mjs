@@ -112,14 +112,14 @@ try {
     await expect(home).toBeVisible({ timeout: 20000 });
     await expect(footer).toHaveCount(1);
     await expect(page.locator('header a[href*="/partneriem"]')).toHaveCount(0);
-    const href = await home.getByRole("link", { name: /Par sadarb/ }).getAttribute("href");
+    const href = await home.getByRole("link", { name: "Nāc pulkā!", exact: true }).getAttribute("href");
     if (screenshots) await home.screenshot({ path: resolve(captureFolder, `invitation-${viewport.width}.png`) });
-    if (new URL(href).searchParams.get("utm_medium") !== "homepage_cta") throw new Error("Home attribution missing.");
-    if (new URL(href).pathname !== "/fransize") throw new Error("Native partner destination missing.");
+    if (new URL(href, marketOrigin).searchParams.get("no") !== "tirgus") throw new Error("Home attribution missing.");
+    if (new URL(href, marketOrigin).pathname !== "/fransize") throw new Error("Native partner destination missing.");
     if (!await page.evaluate(() => !!(document.querySelector('[data-partner-invitation="home"]')
       .compareDocumentPosition(document.querySelector("footer")) & Node.DOCUMENT_POSITION_FOLLOWING))) throw new Error("Home CTA is not before footer.");
-    await page.goto(marketOrigin + new URL(href).pathname + new URL(href).search, { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Vietējais kļūst tuvāks");
+    await page.goto(marketOrigin + new URL(href, marketOrigin).pathname + new URL(href, marketOrigin).search, { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Klājam Latvijai");
     for (const path of ["/cart", "/pay", "/admin/rekini", "/dashboard", "/login", "/pasutijums/invalid"]) {
       await page.goto(marketOrigin + path, { waitUntil: "domcontentloaded" });
       await expect(page.locator("[data-partner-invitation]")).toHaveCount(0);
@@ -138,7 +138,7 @@ try {
     if (readiness.status() !== 503 || (await readiness.json()).ready !== false) throw new Error("Cabinet falsely reports ready.");
     if (screenshots) await page.screenshot({ path: resolve(captureFolder, `cabinet-${viewport.width}.png`), fullPage: true });
     if (marketingOrigin) {
-      await page.goto(marketingOrigin + "/partneriem" + new URL(href).search, { waitUntil: "domcontentloaded" });
+      await page.goto(marketingOrigin + "/partneriem" + new URL(href, marketOrigin).search, { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { level: 1 })).toContainText("Vietējais kļūst tuvāks");
       await expect(page.locator("#cabinet-login")).toBeHidden();
       await expect(page.locator('a[href^="mailto:rolands.dzenis@izipizi.lv"]').first()).toBeAttached();

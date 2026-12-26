@@ -5,12 +5,16 @@ import Link from "next/link";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { safeInternalRedirect } from "@/lib/safe-redirect";
+import { withFranchiseSource } from "@/lib/franchise-attribution";
 import { FRANCHISE_CABINET, FRANCHISE_HOME, FRANCHISE_LOGIN } from "@/lib/franchise-contract";
-import { Contact, fieldClass, Notice, PrivateLoading, secondaryClass, useFranchiseReadiness, useFranchiseSession } from "./shared";
+import { Contact, fieldClass, Notice, PrivateLoading, secondaryClass, useFranchiseReadiness, useFranchiseSession, useFranchiseSource } from "./shared";
 
 export function FranchiseSignup() {
   const { session } = useFranchiseSession();
   const ready = useFranchiseReadiness();
+  const source = useFranchiseSource();
+  const cabinetHref = withFranchiseSource(FRANCHISE_CABINET, source);
+  const loginHref = withFranchiseSource(FRANCHISE_LOGIN, source);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -20,7 +24,7 @@ export function FranchiseSignup() {
   const [verification, setVerification] = useState(false);
 
   function callbackUrl() {
-    return `${location.origin}/auth/callback?next=${encodeURIComponent(safeInternalRedirect(FRANCHISE_CABINET))}`;
+    return `${location.origin}/auth/callback?next=${encodeURIComponent(safeInternalRedirect(cabinetHref))}`;
   }
 
   async function signup(event: React.FormEvent) {
@@ -59,13 +63,13 @@ export function FranchiseSignup() {
 
   if (session === undefined) return <PrivateLoading />;
   return <div className="bg-gradient-to-b from-brand-50 to-white px-4 py-12 sm:py-16"><div className="mx-auto max-w-lg">
-    <Link href={FRANCHISE_HOME} className="text-sm text-gray-500 hover:underline">← Par partnerību</Link>
+    <Link href={withFranchiseSource(FRANCHISE_HOME, source)} className="text-sm text-gray-500 hover:underline">← Par partnerību</Link>
     <div className="mt-6 rounded-3xl border border-gray-100 bg-white p-6 shadow-sm sm:p-8">
       <p className="text-xs font-bold uppercase tracking-widest text-brand-700">Pirmais solis</p>
       <h1 className="mt-3 text-2xl font-extrabold text-gray-900">Sāksim ar iepazīšanos</h1>
       <p className="mt-3 text-sm leading-6 text-gray-500">Konts un partnera pieteikums ir divi atsevišķi soļi. Konta izveide vēl nenozīmē pieteikuma iesniegšanu vai partnerības apstiprinājumu.</p>
       <div className="mt-6 space-y-5">
-        {session ? <><Notice>Konts ir pieslēgts. Turpini uz kabinetu, lai apskatītu vai sagatavotu pieteikumu. Esošās tirgus lomas paliek nemainītas.</Notice><Link href={FRANCHISE_CABINET} className="btn-primary block text-center">Turpināt uz pieteikumu</Link></> :
+        {session ? <><Notice>Konts ir pieslēgts. Turpini uz kabinetu, lai apskatītu vai sagatavotu pieteikumu. Esošās tirgus lomas paliek nemainītas.</Notice><Link href={cabinetHref} className="btn-primary block text-center">Turpināt uz pieteikumu</Link></> :
           verification ? <Notice>Pārbaudi savu e-pastu un apstiprini adresi, ja saņemta apstiprinājuma saite. Pēc tam pieslēdzies. Ja šim e-pastam konts jau ir, izmanto pieslēgšanos vai paroles atjaunošanu. Partnera pieteikums vēl nav iesniegts.</Notice> :
           ready === null ? <Notice>Pārbaudām pieteikumu pakalpojuma pieejamību…</Notice> :
           !ready ? <><Notice>Partneru reģistrācija un pieteikumu pieņemšana pašlaik nav pieejama. Esošajā kontā vari pieslēgties; par sadarbību sazinies ar mums.</Notice><Contact /></> :
@@ -80,7 +84,7 @@ export function FranchiseSignup() {
               <button type="submit" disabled={busy} className="btn-primary flex w-full items-center justify-center gap-2">{busy && <Loader2 size={16} className="animate-spin" />}Izveidot kontu</button>
             </form>
           </>}
-        {!session && <p className="text-center text-sm text-gray-600">Jau ir konts? <Link href={FRANCHISE_LOGIN} className="font-semibold text-brand-700 underline">Pieslēgties</Link></p>}
+        {!session && <p className="text-center text-sm text-gray-600">Jau ir konts? <Link href={loginHref} className="font-semibold text-brand-700 underline">Pieslēgties</Link></p>}
       </div>
     </div>
   </div></div>;
