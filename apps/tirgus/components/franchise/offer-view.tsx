@@ -9,6 +9,7 @@ import {
   franchiseOfferLocations,
 } from "@/lib/franchise-offer";
 import { FoodTable, FolkPattern } from "./offer-art";
+import { CabinetAvailabilityNotice, PublishedFranchiseCatalog } from "./published-catalog";
 
 const container = "mx-auto w-full max-w-[1200px] px-5 sm:px-7";
 const sectionSpace = "py-12 md:py-[72px]";
@@ -136,6 +137,7 @@ export function FranchiseOfferView({ application, source = null }: { application
               </li>
             ))}
           </ul>
+          <PublishedFranchiseCatalog />
           <div className="mt-10 grid overflow-hidden rounded-3xl bg-white md:grid-cols-2">
             <div className="relative h-[280px] min-w-0 md:h-auto md:min-h-[380px]">
               <Image src={FRANCHISE_ASSETS.neste} alt="IziPizi pārtikas pakomāts pie degvielas uzpildes stacijas" fill sizes="(min-width: 1200px) 572px, (min-width: 768px) 50vw, 100vw" className="object-cover object-[50%_78%]" />
@@ -188,7 +190,7 @@ export function FranchiseOfferView({ application, source = null }: { application
       <section className={`${container} py-10`} aria-label="Svarīga informācija partneriem">
         <div className="rounded-2xl border border-[#DCE4EB] bg-[#EEF3F7] p-5 sm:p-7">
           <h2 className="text-xl font-bold">Par piedāvājumu un partneru kabinetu</h2>
-          <p className="mt-3 text-base leading-relaxed text-[#45566A]">{offer.portalNotice}</p>
+          <p className="mt-3 text-base leading-relaxed text-[#45566A]"><CabinetAvailabilityNotice fallback={offer.portalNotice} /></p>
           <Link href={withFranchiseSource("/fransize/kabinets", source)} className={`mt-4 inline-flex min-h-11 items-center font-semibold text-[#651AAC] underline underline-offset-4 ${focus}`}>Skatīt savu pieteikumu un tā statusu →</Link>
         </div>
         <p className="mt-6 text-sm leading-relaxed text-[#45566A]">{offer.legal}</p>

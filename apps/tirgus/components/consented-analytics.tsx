@@ -17,7 +17,7 @@ export function ConsentedAnalytics() {
   const enabled = useSyncExternalStore(subscribeConsent, snapshot, serverSnapshot);
   useEffect(observeAnalyticsConsent, [pathname]);
   if (!enabled) return null;
-  if (/^\/pasutijums(?:\/|$)/.test(pathname)) return null;
+  if (/^(?:\/(?:pasutijums|admin)(?:\/|$)|\/fransize\/(?:login|registreties|kabinets)(?:\/|$))/.test(pathname)) return null;
   return <>
     <Analytics beforeSend={consentedAnalyticsEvent} />
     <SpeedInsights beforeSend={consentedAnalyticsEvent} />

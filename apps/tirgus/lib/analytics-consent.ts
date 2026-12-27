@@ -3,7 +3,7 @@ import { hasConsent, subscribeConsent } from "./cookie-consent";
 export const GA_MEASUREMENT_ID = "G-VD3DEWCQ5Q";
 const GA_SCRIPT_ID = "consented-google-analytics";
 function privateTrackingPage() {
-  return typeof window !== "undefined" && /^\/pasutijums(?:\/|$)/.test(window.location?.pathname ?? "");
+  return typeof window !== "undefined" && /^(?:\/(?:pasutijums|admin)(?:\/|$)|\/fransize\/(?:login|registreties|kabinets)(?:\/|$))/.test(window.location?.pathname ?? "");
 }
 type AnalyticsWindow = Window & {
   dataLayer?: unknown[];
