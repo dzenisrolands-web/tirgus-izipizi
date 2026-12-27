@@ -1,0 +1,66 @@
+name: Native cabinet isolated verification
+
+on:
+  pull_request:
+    paths:
+      - "apps/tirgus/**"
+      - "supabase/migrations/2026122*_franchise_*.sql"
+      - "supabase/migrations/202612260002_partner_cabinet.sql"
+      - "supabase/deployments/partner-cabinet/**"
+      - "package-lock.json"
+      - ".github/workflows/cabinet-native.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/tirgus/**"
+      - "supabase/migrations/2026122*_franchise_*.sql"
+      - "supabase/migrations/202612260002_partner_cabinet.sql"
+      - "supabase/deployments/partner-cabinet/**"
+      - "package-lock.json"
+      - ".github/workflows/cabinet-native.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cabinet-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  isolated-ledger:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NODE_ENV: test
+      NEXT_PUBLIC_SUPABASE_URL: https://example.invalid
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: nonfunctional-cabinet-public
+      SUPABASE_SECRET_KEY: nonfunctional-existing-franchise-service
+      NEXT_PUBLIC_SITE_URL: https://example.invalid
+      PARTNER_CABINET_ENABLED: "false"
+      IZIPIZI_CABINET_FOUNDATION_PREVIEW: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install locked dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts
+      - name: Verify exact money, roles, atomic commands and source history
+        run: npm run test:partner-cabinet --workspace @izipizi/tirgus
+      - name: Typecheck native integration
+        run: npm run typecheck --workspace @izipizi/tirgus
+      - name: Lint native financial boundary and views
+        run: >-
+          npm exec --workspace @izipizi/tirgus -- eslint
+          lib/partner-cabinet components/franchise/portal
+          components/franchise/published-catalog.tsx
+          app/api/fransize/cabinet app/api/admin/fransize/cabinet
+          tests/partner-cabinet
+          --max-warnings 0
+      # The browser suite needs an explicitly provisioned loopback fixture;
+      # PGlite alone is NOT a real PostgreSQL concurrency/restore certificate.
+      # No deployment, production SQL or notification delivery is performed here.

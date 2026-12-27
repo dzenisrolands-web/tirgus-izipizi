@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { FranchiseCabinet } from "@/components/franchise/cabinet";
+import { NativePortal } from "@/components/franchise/portal/native-portal";
 
-export const metadata: Metadata = { title: "Partnera pieteikums", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Partnera kabinets", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
-export default function Page() { return <FranchiseCabinet />; }
+export default function Page() { return <NativePortal scope="partner" view="overview" />; }

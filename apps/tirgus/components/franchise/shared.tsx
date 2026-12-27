@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { franchiseSource, withFranchiseSource } from "@/lib/franchise-attribution";
 import { supabase } from "@/lib/supabase";
 import { FRANCHISE_LOGIN, FRANCHISE_SCHEMA_VERSION, type FranchiseReadinessResponse } from "@/lib/franchise-contract";
+import { PARTNER_CABINET_VERSION } from "@/lib/partner-cabinet/contract";
 
 export const fieldClass = "input mt-1.5 w-full";
 export const secondaryClass = "inline-flex items-center justify-center rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50";
@@ -49,6 +50,20 @@ export function useFranchiseReadiness() {
       .then(async response => {
         const data = await response.json() as FranchiseReadinessResponse;
         if (!controller.signal.aborted) setReady(response.ok && data.ready === true && data.version === FRANCHISE_SCHEMA_VERSION);
+      }).catch(() => { if (!controller.signal.aborted) setReady(false); });
+    return () => controller.abort();
+  }, []);
+  return ready;
+}
+
+export function useNativeCabinetReadiness() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/fransize/cabinet/readiness", { cache: "no-store", signal: controller.signal })
+      .then(async response => {
+        const data = await response.json();
+        if (!controller.signal.aborted) setReady(response.ok && data.ready === true && data.version === PARTNER_CABINET_VERSION);
       }).catch(() => { if (!controller.signal.aborted) setReady(false); });
     return () => controller.abort();
   }, []);

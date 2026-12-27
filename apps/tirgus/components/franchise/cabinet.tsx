@@ -13,6 +13,7 @@ import { FRANCHISE_OFFER } from "@/lib/franchise-offer";
 import {
   apiErrorText, Contact, fieldClass, FranchiseApiError, franchiseRequest,
   LoginNotice, Notice, PrivateLoading, secondaryClass, useFranchiseSession, useFranchiseReadiness, useFranchiseSource,
+  useNativeCabinetReadiness,
 } from "./shared";
 
 export function FranchiseCabinet() {
@@ -37,6 +38,7 @@ export function FranchiseApplicationEntry() {
 }
 
 function CabinetSession({ session, embedded = false }: { session: Session; embedded?: boolean }) {
+  const financialReady = useNativeCabinetReadiness();
   const [state, setState] = useState<FranchiseState | null>(null);
   const [error, setError] = useState("");
   const [unauthorized, setUnauthorized] = useState(false);
@@ -68,14 +70,14 @@ function CabinetSession({ session, embedded = false }: { session: Session; embed
     <div className={embedded ? "mt-6" : "mt-8 grid gap-6 lg:grid-cols-[1fr_280px]"}><div className="space-y-5">
       {error && <Notice error>{error}{unauthorized && <> <Link href={FRANCHISE_LOGIN} className="font-semibold underline">Pieslēgties</Link></>}</Notice>}
       {saved && <Notice>Pieteikums ir saglabāts. Aktuālais statuss redzams zemāk.</Notice>}
-      <p className="rounded-2xl bg-white p-4 text-sm leading-6 text-gray-600">{FRANCHISE_OFFER.portalNotice} <Link href={FRANCHISE_HOME} className="font-semibold text-brand-700 underline">Pilns franšīzes piedāvājums</Link></p>
+      <p className="rounded-2xl bg-white p-4 text-sm leading-6 text-gray-600">{financialReady ? "Šeit ir sākotnējais sadarbības pieteikums. Finanšu sadaļu pieejamību nosaka profila apstiprinājums, identitātes pārbaude, NDA un konkrētās daļas īpašumtiesības." : FRANCHISE_OFFER.portalNotice} <Link href={FRANCHISE_HOME} className="font-semibold text-brand-700 underline">Pilns franšīzes piedāvājums</Link></p>
       {state && <section className="rounded-3xl border border-gray-100 bg-white p-6 sm:p-8"><div className="flex flex-wrap items-center gap-3"><span className={`h-2.5 w-2.5 rounded-full ${suspended || application?.status === "rejected" ? "bg-amber-500" : "bg-brand-500"}`} /><h2 className="text-xl font-bold text-gray-900">{status}</h2></div>
         <p className="mt-3 text-sm leading-7 text-gray-600">{suspended ? "Piekļuve partnerībai pašlaik ir apturēta. Sazinies ar mums par turpmākajiem soļiem." : application?.status === "approved" ? "Pieteikuma izskatīšana ir pabeigta. Par konkrēto sadarbību un nākamajiem soļiem sazinies ar mums." : application?.status === "pending" ? "Paldies par interesi! Izskatām tavu ieceri un sazināsimies. Iesniegtais pieteikums šobrīd nav rediģējams." : application?.status === "rejected" ? "Iepazīsties ar norādīto iemeslu. Vari precizēt informāciju un iesniegt pieteikumu atkārtoti, ne ātrāk kā minūti pēc iepriekšējās iesniegšanas." : "Pastāsti par sevi un sadarbības virzienu. Pieteikums nav līgums un pats par sevi nepiešķir partnera statusu."}</p>
         {application?.decisionReason && <div className="mt-4 whitespace-pre-wrap break-words rounded-xl bg-gray-50 p-4 text-sm text-gray-700"><strong>Lēmuma piezīme: </strong>{application.decisionReason}</div>}
         {application && !editable && <ApplicationDetails application={application} />}
       </section>}
       {editable && <ApplicationForm key={application?.revision ?? 0} application={application ?? null} token={session.access_token} onSaved={next => { setState(next); setSaved(true); setError(""); }} onConflict={() => { setSaved(false); reload(); setError("Dati bija mainījušies. Pārskati no servera atjaunoto stāvokli pirms atkārtotas iesniegšanas."); }} />}
-    </div>{!embedded && <aside className="space-y-5"><div className="rounded-3xl border border-gray-100 bg-white p-6"><h2 className="mb-3 font-bold text-gray-900">Saziņai</h2><Contact /></div><div className="rounded-3xl border border-gray-100 bg-white p-6"><h2 className="font-bold text-gray-900">Šajā posmā</h2><p className="mt-3 text-sm leading-7 text-gray-500">Pieejams pieteikums un tā statuss. Līgumi, ieņēmumi, daļu uzskaite un izmaksas būs atsevišķā nākamajā posmā — pašlaik šīs funkcijas nav pieejamas.</p><p className="mt-3 text-xs leading-6 text-gray-500">Tavas pircēja un ražotāja iespējas tirgū paliek nemainītas.</p></div></aside>}</div>
+    </div>{!embedded && <aside className="space-y-5"><div className="rounded-3xl border border-gray-100 bg-white p-6"><h2 className="mb-3 font-bold text-gray-900">Saziņai</h2><Contact /></div><div className="rounded-3xl border border-gray-100 bg-white p-6"><h2 className="font-bold text-gray-900">Partneru kabinets</h2><p className="mt-3 text-sm leading-7 text-gray-500">{financialReady ? "Finanšu sistēma ir aktivizēta. Profils, daļas un atskaites pieejamas atbilstoši pārbaudītajām tiesībām." : "Pieejams pieteikums un tā statuss. Finanšu sadaļas vēl nav aktivizētas."}</p>{financialReady && <Link href="/fransize/kabinets" className="mt-3 inline-block text-sm font-semibold underline">Atvērt kabinetu</Link>}<p className="mt-3 text-xs leading-6 text-gray-500">Tavas pircēja un ražotāja iespējas tirgū paliek nemainītas.</p></div></aside>}</div>
   </div></div>;
 }
 
